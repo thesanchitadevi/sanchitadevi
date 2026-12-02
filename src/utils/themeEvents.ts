@@ -7,7 +7,7 @@ export interface ThemeConfig {
   dateDisplay?: string;
   badge?: string;
   badgeIcon?: string;
-  effect?: "snow" | "confetti" | "bats" | "petals" | "gulal" | "stars" | "sparkles" | "bangla-letters" | "fireworks" | "none";
+  effect?: "snow" | "confetti" | "bats" | "petals" | "gulal" | "stars" | "sparkles" | "bangla-letters" | "fireworks" | "kites" | "lanterns" | "grains" | "none";
   bg: string;
   accent: string;
   faviconSvg?: string;
@@ -215,6 +215,48 @@ const FAVICONS = {
     </g>
   </svg>`,
 
+  shakrain: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="16" fill="#0b1426"/>
+    <polygon points="32,8 50,28 32,46 14,28" fill="#e11d48"/>
+    <polygon points="32,8 50,28 32,28" fill="#fbbf24"/>
+    <path d="M32 8 V46 M14 28 Q32 20 50 28" stroke="#3b2a14" stroke-width="1.5" fill="none"/>
+    <path d="M32 46 q4 4 0 8 q-4 4 0 8" stroke="#fbbf24" stroke-width="2" fill="none"/>
+  </svg>`,
+
+  ramadan: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="16" fill="#0b1020"/>
+    <path d="M32 4 V12" stroke="#d6c08a" stroke-width="1.5"/>
+    <path d="M26 16 L38 16 L32 10 Z" fill="#b8892f"/>
+    <path d="M24 18 H40 L44 34 L38 46 H26 L20 34 Z" fill="#fbbf24"/>
+    <path d="M32 18 V46 M20 34 H44" stroke="#92400e" stroke-width="1.5"/>
+    <rect x="25" y="46" width="14" height="4" fill="#b8892f"/>
+    <path d="M52 10 a7 7 0 1 0 4 12 a5.5 5.5 0 1 1 -4 -12 z" fill="#fde68a"/>
+  </svg>`,
+
+  nobanno: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="16" fill="#14110a"/>
+    <path d="M32 58 Q30 36 22 14 M32 58 Q34 36 44 12 M32 58 Q32 34 33 10" stroke="#a3a33a" stroke-width="2" fill="none"/>
+    <g fill="#e9c46a">
+      <ellipse cx="22" cy="16" rx="2" ry="4" transform="rotate(-20 22 16)"/><ellipse cx="24" cy="24" rx="2" ry="4" transform="rotate(-15 24 24)"/>
+      <ellipse cx="44" cy="14" rx="2" ry="4" transform="rotate(20 44 14)"/><ellipse cx="41" cy="22" rx="2" ry="4" transform="rotate(18 41 22)"/>
+      <ellipse cx="33" cy="12" rx="2" ry="4"/><ellipse cx="33" cy="20" rx="2" ry="4"/>
+    </g>
+  </svg>`,
+
+  poets: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="16" fill="#130d0d"/>
+    <path d="M44 10 C30 18 22 32 18 52 L22 52 C26 36 34 22 44 10 Z" fill="#f8fafc"/>
+    <path d="M18 52 L16 58" stroke="#f8fafc" stroke-width="2"/>
+    <circle cx="44" cy="44" r="5" fill="#ef4444"/><circle cx="50" cy="40" r="3" fill="#ef4444"/>
+  </svg>`,
+
+  buddhaPurnima: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="16" fill="#0c0f1c"/>
+    <circle cx="32" cy="24" r="14" fill="#fef3c7"/>
+    <path d="M14 52 Q32 34 50 52 Z" fill="#f59e0b"/>
+    <path d="M20 52 Q32 40 44 52" fill="#fbbf24"/>
+  </svg>`,
+
   default: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
     <rect width="64" height="64" rx="16" fill="#0d1b2a"/>
     <path d="M16 24 C20 16, 28 14, 34 20 C40 14, 48 16, 52 24 C56 34, 46 44, 34 52 C22 44, 12 34, 16 24 Z" fill="none" stroke="#778da9" stroke-width="3"/>
@@ -365,6 +407,84 @@ export const OCCASIONS: ThemeConfig[] = [
     accent: "#f59e0b",
     faviconSvg: FAVICONS.durgaPuja,
     description: "Autumn celebration with divine crimson, golden diya radiance and autumnal Kashful.",
+  },
+  {
+    id: "shakrain",
+    name: "Shakrain (Poush Sankranti)",
+    category: "occasion",
+    dateDisplay: "Jan 13 - 15",
+    badge: "🪁 Shakrain",
+    badgeIcon: "🪁",
+    effect: "kites",
+    bg: "#0b1426",
+    accent: "#f59e0b",
+    faviconSvg: FAVICONS.shakrain,
+    description: "Old Dhaka's kite festival: winter dusk sky full of patang tugging on their strings.",
+  },
+  {
+    id: "ramadan",
+    name: "Ramadan",
+    category: "occasion",
+    dateDisplay: "Hijri month 9 (computed)",
+    badge: "🏮 Ramadan Kareem",
+    badgeIcon: "🏮",
+    effect: "lanterns",
+    bg: "#0b1020",
+    accent: "#fbbf24",
+    faviconSvg: FAVICONS.ramadan,
+    description: "Deep indigo nights with softly swaying fanous lanterns.",
+  },
+  {
+    id: "nobanno",
+    name: "Nobanno (Harvest Festival)",
+    category: "occasion",
+    dateDisplay: "Nov 15 - 16 (1 Agrahayan)",
+    badge: "🌾 Nobanno",
+    badgeIcon: "🌾",
+    effect: "grains",
+    bg: "#14110a",
+    accent: "#e9c46a",
+    faviconSvg: FAVICONS.nobanno,
+    description: "Golden new-rice harvest with drifting paddy grains.",
+  },
+  {
+    id: "rabindra-jayanti",
+    name: "Rabindra Jayanti",
+    category: "occasion",
+    dateDisplay: "May 7 - 8 (25 Boishakh)",
+    badge: "🪶 Rabindra Jayanti",
+    badgeIcon: "🪶",
+    effect: "petals",
+    bg: "#130d0d",
+    accent: "#ef4444",
+    faviconSvg: FAVICONS.poets,
+    description: "Tribute to Rabindranath Tagore: white bokul blossoms and krishnachura red.",
+  },
+  {
+    id: "nazrul-jayanti",
+    name: "Nazrul Jayanti",
+    category: "occasion",
+    dateDisplay: "May 24 - 25 (11 Jaishtha)",
+    badge: "🪶 Nazrul Jayanti",
+    badgeIcon: "🪶",
+    effect: "petals",
+    bg: "#130d0d",
+    accent: "#ef4444",
+    faviconSvg: FAVICONS.poets,
+    description: "Tribute to the rebel poet Kazi Nazrul Islam.",
+  },
+  {
+    id: "buddha-purnima",
+    name: "Buddha Purnima",
+    category: "occasion",
+    dateDisplay: "Vesak full moon (computed)",
+    badge: "🪷 Buddha Purnima",
+    badgeIcon: "🪷",
+    effect: "lanterns",
+    bg: "#0c0f1c",
+    accent: "#f59e0b",
+    faviconSvg: FAVICONS.buddhaPurnima,
+    description: "Full-moon night with sky lanterns drifting upward.",
   },
 ];
 

@@ -3,6 +3,8 @@
 
   /** Flag width in CSS px (height follows the official 10:6 ratio). */
   export let width = 220;
+  /** Show the metal pole. Without it the flag floats free, hoist edge barely moving. */
+  export let pole = true;
 
   let canvas: HTMLCanvasElement;
 
@@ -15,11 +17,11 @@
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const flagW = width;
     const flagH = Math.round((width * 6) / 10);
-    const poleW = Math.max(5, Math.round(width / 40));
+    const poleW = pole ? Math.max(5, Math.round(width / 40)) : 0;
     const amp = flagH * 0.09; // max wave amplitude at the fly end
-    const padTop = poleW * 2.2;
+    const padTop = pole ? poleW * 2.2 : 4;
     const cw = poleW + flagW + amp;
-    const ch = padTop + flagH + amp * 2 + flagH * 0.7; // a bit of pole below, fading out
+    const ch = padTop + flagH + amp * 2 + (pole ? flagH * 0.7 : 4); // a bit of pole below, fading out
 
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
@@ -60,7 +62,7 @@
       const shadeStops: [number, number][] = [];
       for (let x = 0; x < flagW; x += slice) {
         const u = x / flagW; // 0 at hoist → 1 at fly
-        const grow = Math.pow(u, 0.9);
+        const grow = pole ? Math.pow(u, 0.9) : 0.18 + 0.82 * Math.pow(u, 0.9);
         const phase = u * 7.5 - t * 3.2;
         const wave = Math.sin(phase) + 0.35 * Math.sin(phase * 2.1 + 1.3);
         const dy = wave * amp * grow;
@@ -88,9 +90,10 @@
       sg.addColorStop(0, "rgba(0,0,0,0.35)");
       sg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = sg;
-      ctx.fillRect(poleW, 0, 12, ch);
+      if (pole) ctx.fillRect(poleW, 0, 12, ch);
       ctx.globalCompositeOperation = "source-over";
 
+      if (pole) {
       // 3) Pole: brushed metal, fading out downward, with a gold finial
       const pg = ctx.createLinearGradient(0, 0, poleW, 0);
       pg.addColorStop(0, "#6b7280");
@@ -113,6 +116,7 @@
       ctx.beginPath();
       ctx.arc(poleW / 2, padTop / 2 + 1, poleW * 0.9, 0, Math.PI * 2);
       ctx.fill();
+      }
 
       if (!reduced) raf = requestAnimationFrame(draw);
     };

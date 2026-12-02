@@ -16,6 +16,9 @@ export type EffectKind =
   | "stars"
   | "sparkles"
   | "bangla-letters"
+  | "kites"
+  | "lanterns"
+  | "grains"
   | "none";
 
 export interface EffectOptions {
@@ -143,26 +146,84 @@ function snow(opts: EffectOptions): AmbientEffect {
 }
 
 /* ------------------------------------------------------------------ */
-/* FIREWORKS — rockets, bursts with gravity + drag, fading trails      */
+/* FIREWORKS — salvos of peony / ring / willow / crackle shells, sky   */
+/* flashes, glowing heads with streaks, plus falling gold glitter      */
 /* ------------------------------------------------------------------ */
 function fireworks(): AmbientEffect {
   let w = 0;
   let h = 0;
-  type P = { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; px: number; py: number };
-  type Rocket = { x: number; y: number; vy: number; targetY: number; color: string };
-  let sparks: P[] = [];
+  type Spark = {
+    x: number; y: number; vx: number; vy: number; life: number; max: number;
+    color: string; sprite: HTMLCanvasElement; drag: number; grav: number; size: number; crackle: boolean;
+  };
+  type Rocket = { x: number; y: number; vx: number; vy: number; targetY: number; type: number; color: string };
+  type Flash = { x: number; y: number; life: number; color: string };
+  let sparks: Spark[] = [];
   let rockets: Rocket[] = [];
-  let nextLaunch = 0.6;
-  const palette = ["#ffd166", "#ff6b6b", "#f9f871", "#7bdff2", "#c77dff", "#ffffff", "#ff9f1c"];
+  let flashes: Flash[] = [];
+  let nextLaunch = 0.2;
+  let nextSalvo = 4;
+  const palette = ["#ffd166", "#ff4d6d", "#f9f871", "#4cc9f0", "#c77dff", "#ffffff", "#ff9f1c", "#06d6a0", "#ff70a6"];
+  const sprites: Record<string, HTMLCanvasElement> = {};
+  const spriteFor = (c: string) => (sprites[c] ||= softDot(c, 32, 0.2));
+  const gold = "#ffcf70";
 
-  const explode = (x: number, y: number, color: string) => {
-    const n = (rand(55, 95)) | 0;
-    const power = rand(110, 190);
-    const second = Math.random() < 0.4 ? pick(palette) : color;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rand(-0.05, 0.05);
-      const s = power * rand(0.55, 1);
-      sparks.push({ x, y, px: x, py: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: rand(1.2, 2.2), color: i % 3 ? color : second });
+  // gentle falling glitter for that party vibe
+  type Glitter = { x: number; y: number; vy: number; phase: number; color: string };
+  let glitter: Glitter[] = [];
+
+  const launch = (x = rand(w * 0.08, w * 0.92)) => {
+    const targetY = rand(h * 0.08, h * 0.45);
+    // velocity needed to reach the target height under gravity g=160
+    const vy = -Math.sqrt(2 * 160 * (h - targetY)) * rand(0.95, 1.05);
+    rockets.push({ x, y: h + 10, vx: rand(-25, 25), vy, targetY, type: (Math.random() * 4) | 0, color: pick(palette) });
+  };
+
+  const explode = (r: Rocket) => {
+    const { x, y, color } = r;
+    flashes.push({ x, y, life: 0, color });
+    const second = pick(palette);
+    const add = (vx: number, vy: number, c: string, extra: Partial<Spark> = {}) =>
+      sparks.push({ x, y, vx, vy, life: 0, max: rand(1.4, 2.4), color: c, sprite: spriteFor(c), drag: 0.25, grav: 70, size: 2.2, crackle: false, ...extra });
+
+    if (r.type === 0) {
+      // Peony: full sphere, two-tone
+      const n = (rand(110, 160)) | 0;
+      const power = rand(170, 260);
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, Math.PI * 2);
+        const s = power * Math.cbrt(Math.random()); // fills a sphere, not just a shell
+        add(Math.cos(a) * s, Math.sin(a) * s, i % 3 ? color : second);
+      }
+    } else if (r.type === 1) {
+      // Ring + core
+      const n = 90;
+      const power = rand(190, 250);
+      const tilt = rand(0.35, 1);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        add(Math.cos(a) * power, Math.sin(a) * power * tilt, color);
+      }
+      for (let i = 0; i < 30; i++) {
+        const a = rand(0, Math.PI * 2);
+        add(Math.cos(a) * rand(20, 80), Math.sin(a) * rand(20, 80), second);
+      }
+    } else if (r.type === 2) {
+      // Willow: long golden falling strands
+      const n = 120;
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, Math.PI * 2);
+        const s = rand(90, 200);
+        add(Math.cos(a) * s, Math.sin(a) * s, gold, { max: rand(2.8, 4), drag: 0.45, grav: 45, size: 1.8 });
+      }
+    } else {
+      // Crackle: bright burst that ends in glittering pops
+      const n = 120;
+      for (let i = 0; i < n; i++) {
+        const a = rand(0, Math.PI * 2);
+        const s = rand(120, 240);
+        add(Math.cos(a) * s, Math.sin(a) * s, i % 2 ? "#ffffff" : color, { crackle: true, max: rand(1.2, 1.9) });
+      }
     }
   };
 
@@ -170,54 +231,317 @@ function fireworks(): AmbientEffect {
     resize(width, height) {
       w = width;
       h = height;
+      glitter = Array.from({ length: clamp(Math.round(w / 18), 30, 90) }, () => ({
+        x: rand(0, w),
+        y: rand(0, h),
+        vy: rand(14, 34),
+        phase: rand(0, Math.PI * 2),
+        color: pick(["#ffd166", "#fff3c4", "#ffffff", "#ffcf70"]),
+      }));
     },
-    frame(ctx, dt) {
+    frame(ctx, dt, t) {
+      // launches: steady rhythm + a salvo every few seconds
       nextLaunch -= dt;
+      nextSalvo -= dt;
       if (nextLaunch <= 0) {
-        nextLaunch = rand(1.4, 3.6);
-        rockets.push({ x: rand(w * 0.1, w * 0.9), y: h + 10, vy: -rand(330, 430), targetY: rand(h * 0.12, h * 0.42), color: pick(palette) });
+        nextLaunch = rand(0.45, 1.2);
+        launch();
       }
-      ctx.globalCompositeOperation = "lighter";
-      ctx.lineCap = "round";
+      if (nextSalvo <= 0) {
+        nextSalvo = rand(6, 10);
+        const n = (rand(3, 6)) | 0;
+        for (let i = 0; i < n; i++) launch(w * ((i + 0.5) / n) + rand(-30, 30));
+      }
 
+      ctx.globalCompositeOperation = "lighter";
+
+      // sky flashes light up the background for a moment
+      flashes = flashes.filter((f) => {
+        f.life += dt;
+        const k = 1 - f.life / 0.5;
+        if (k <= 0) return false;
+        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, Math.max(w, h) * 0.45);
+        g.addColorStop(0, withAlpha(f.color, 0.16 * k));
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+        return true;
+      });
+
+      // rockets with sparkling tails
+      ctx.lineCap = "round";
       rockets = rockets.filter((r) => {
-        const py = r.y;
-        r.vy += 120 * dt;
+        r.vy += 160 * dt;
+        r.x += r.vx * dt;
         r.y += r.vy * dt;
-        ctx.strokeStyle = "rgba(255,220,170,0.35)";
-        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.8;
+        ctx.strokeStyle = "rgba(255,210,150,0.6)";
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(r.x, py + 14);
-        ctx.lineTo(r.x, r.y);
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - r.vx * 0.05, r.y - r.vy * 0.05);
         ctx.stroke();
-        if (r.y <= r.targetY || r.vy >= -40) {
-          explode(r.x, r.y, r.color);
+        ctx.drawImage(spriteFor("#ffe0b0"), r.x - 4, r.y - 4, 8, 8);
+        if (Math.random() < 0.6) {
+          sparks.push({ x: r.x, y: r.y, vx: rand(-15, 15), vy: rand(10, 40), life: 0, max: rand(0.3, 0.7), color: "#ffb870", sprite: spriteFor("#ffb870"), drag: 0.3, grav: 60, size: 1.2, crackle: false });
+        }
+        if (r.vy >= -15 || r.y <= r.targetY) {
+          explode(r);
           return false;
         }
         return true;
       });
 
-      const drag = Math.pow(0.18, dt); // air resistance
+      // sparks: streak + glowing head
       sparks = sparks.filter((p) => {
         p.life += dt;
         if (p.life > p.max) return false;
-        p.px = p.x;
-        p.py = p.y;
+        const drag = Math.pow(p.drag, dt);
         p.vx *= drag;
-        p.vy = p.vy * drag + 70 * dt; // gravity
+        p.vy = p.vy * drag + p.grav * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         const k = 1 - p.life / p.max;
-        const flicker = k < 0.35 ? (Math.random() < 0.5 ? 0.3 : 1) : 1;
-        ctx.strokeStyle = withAlpha(p.color, 0.75 * k * flicker);
-        ctx.lineWidth = 1.6 * k + 0.4;
+        let a = Math.min(1, k * 1.6);
+        if (p.crackle && k < 0.4) a *= Math.random() < 0.45 ? 1.4 : 0.05; // pop-pop glitter
+        else if (k < 0.25) a *= 0.6 + Math.random() * 0.4;
+        ctx.globalAlpha = clamp(a, 0, 1);
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = p.size * (0.5 + k * 0.5);
         ctx.beginPath();
-        ctx.moveTo(p.px, p.py);
-        ctx.lineTo(p.x, p.y);
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - p.vx * 0.06, p.y - p.vy * 0.06);
         ctx.stroke();
+        const s = p.size * 5 * (0.6 + k * 0.4);
+        ctx.drawImage(p.sprite, p.x - s / 2, p.y - s / 2, s, s);
         return true;
       });
+
+      // glitter twinkles as it drifts down
+      for (const g of glitter) {
+        g.y += g.vy * dt;
+        g.phase += dt * 6;
+        g.x += Math.sin(g.phase * 0.3) * 6 * dt;
+        if (g.y > h + 5) {
+          g.y = -5;
+          g.x = rand(0, w);
+        }
+        ctx.globalAlpha = 0.25 + 0.35 * Math.max(0, Math.sin(g.phase));
+        ctx.drawImage(spriteFor(g.color), g.x - 2.5, g.y - 2.5, 5, 5);
+      }
+
+      ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
+      void t;
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* KITES — Shakrain over Old Dhaka: kites tugging on their strings     */
+/* ------------------------------------------------------------------ */
+function kites(): AmbientEffect {
+  let w = 0;
+  let h = 0;
+  type Kite = { ax: number; ay: number; len: number; size: number; phase: number; speed: number; c1: string; c2: string; z: number };
+  let list: Kite[] = [];
+  const colors = [
+    ["#e11d48", "#fbbf24"], ["#2563eb", "#f8fafc"], ["#16a34a", "#facc15"], ["#9333ea", "#f472b6"],
+    ["#f97316", "#1e293b"], ["#0ea5e9", "#ef4444"], ["#facc15", "#dc2626"],
+  ];
+  return {
+    resize(width, height) {
+      w = width;
+      h = height;
+      const n = clamp(Math.round(w / 170), 4, 10);
+      list = Array.from({ length: n }, (_, i) => {
+        const z = rand(0.45, 1);
+        const [c1, c2] = pick(colors);
+        return {
+          ax: (i + rand(0.2, 0.8)) * (w / n), // anchor = rooftop below the screen
+          ay: h + rand(40, 200),
+          len: rand(h * 0.65, h * 1.05),
+          size: rand(18, 34) * z,
+          phase: rand(0, Math.PI * 2),
+          speed: rand(0.5, 1.1),
+          c1,
+          c2,
+          z,
+        };
+      });
+    },
+    frame(ctx, dt, t) {
+      const wind = softNoise(t * 0.2, 4);
+      for (const k of list) {
+        k.phase += dt * k.speed;
+        const lean = 0.25 * wind + 0.22 * Math.sin(k.phase * 0.7);
+        const kx = k.ax + Math.sin(lean) * k.len * 0.5 + Math.sin(k.phase * 1.9) * 8;
+        const ky = k.ay - Math.cos(lean) * k.len + Math.cos(k.phase * 2.3) * 6;
+        // sagging string (manja)
+        ctx.globalAlpha = 0.25 * k.z;
+        ctx.strokeStyle = "#f5f5f4";
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(kx, ky + k.size * 0.6);
+        ctx.quadraticCurveTo((kx + k.ax) / 2 + 40 * wind, (ky + k.ay) / 2 + 60, k.ax, k.ay);
+        ctx.stroke();
+        // diamond kite (patang) with a spine, a bow and a little tail
+        const s = k.size;
+        const tilt = Math.sin(k.phase * 1.3) * 0.25 + lean * 0.6;
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.rotate(tilt);
+        ctx.globalAlpha = 0.55 + 0.35 * k.z;
+        ctx.fillStyle = k.c1;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.8, 0);
+        ctx.lineTo(0, s * 0.75);
+        ctx.lineTo(-s * 0.8, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = k.c2;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(s * 0.8, 0);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+        // light from above: subtle shading on the lower half
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.8, 0);
+        ctx.lineTo(s * 0.8, 0);
+        ctx.lineTo(0, s * 0.75);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(60,40,20,0.6)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -s);
+        ctx.lineTo(0, s * 0.75);
+        ctx.moveTo(-s * 0.8, 0);
+        ctx.quadraticCurveTo(0, -s * 0.35, s * 0.8, 0);
+        ctx.stroke();
+        // tail ribbon
+        ctx.strokeStyle = k.c2;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.75);
+        for (let i = 1; i <= 6; i++) ctx.lineTo(Math.sin(k.phase * 4 + i) * 4, s * 0.75 + i * s * 0.18);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* LANTERNS — warm paper lanterns floating up (Ramadan, Buddha Purnima)*/
+/* ------------------------------------------------------------------ */
+function lanterns(opts: EffectOptions): AmbientEffect {
+  let w = 0;
+  let h = 0;
+  type L = { x: number; y: number; vy: number; size: number; phase: number; z: number };
+  let list: L[] = [];
+  const glow = softDot("#ffb347", 96, 0.0);
+  const sky = opts.themeId === "buddha-purnima"; // sky lanterns rise; Ramadan fanous hang & sway
+  const spawn = (anywhere: boolean): L => {
+    const z = rand(0.4, 1);
+    return { x: rand(0, w), y: anywhere ? rand(0, h) : h + 40, vy: -rand(10, 22) * z, size: rand(14, 26) * z, phase: rand(0, Math.PI * 2), z };
+  };
+  return {
+    resize(width, height) {
+      w = width;
+      h = height;
+      list = sky
+        ? Array.from({ length: clamp(Math.round(w / 70), 10, 24) }, () => spawn(true))
+        : Array.from({ length: clamp(Math.round(w / 220), 4, 7) }, (_, i, ) => ({
+            x: (i + 0.5) * (w / clamp(Math.round(w / 220), 4, 7)) + rand(-30, 30),
+            y: rand(60, 150),
+            vy: 0,
+            size: rand(18, 28),
+            phase: rand(0, Math.PI * 2),
+            z: 1,
+          }));
+    },
+    frame(ctx, dt, t) {
+      for (const l of list) {
+        l.phase += dt;
+        let x = l.x;
+        let y = l.y;
+        const flick = 0.85 + 0.15 * Math.sin(t * 7 + l.phase * 3) * Math.sin(t * 3.1 + l.phase);
+        if (sky) {
+          l.y += l.vy * dt;
+          l.x += Math.sin(l.phase * 0.4) * 6 * dt + softNoise(t * 0.1, 2) * 4 * dt;
+          if (l.y < -60) Object.assign(l, spawn(false));
+          x = l.x;
+          y = l.y;
+        } else {
+          // hanging fanous: pendulum sway on a cord from the top edge
+          const ang = Math.sin(l.phase * 0.9) * 0.08;
+          x = l.x + Math.sin(ang) * l.y;
+          ctx.globalAlpha = 0.35;
+          ctx.strokeStyle = "#d6c08a";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(l.x, 0);
+          ctx.lineTo(x, y - l.size);
+          ctx.stroke();
+        }
+        const s = l.size;
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.35 * flick * l.z;
+        ctx.drawImage(glow, x - s * 2.5, y - s * 2.5, s * 5, s * 5);
+        ctx.globalCompositeOperation = "source-over";
+        const body = ctx.createLinearGradient(x - s * 0.6, 0, x + s * 0.6, 0);
+        body.addColorStop(0, "#b45309");
+        body.addColorStop(0.5, `rgba(255,214,140,${0.95 * flick})`);
+        body.addColorStop(1, "#b45309");
+        ctx.globalAlpha = 0.55 + 0.35 * l.z;
+        ctx.fillStyle = body;
+        if (sky) {
+          // khanom-style sky lantern: tapered paper body
+          ctx.beginPath();
+          ctx.moveTo(x - s * 0.45, y - s * 0.8);
+          ctx.lineTo(x + s * 0.45, y - s * 0.8);
+          ctx.quadraticCurveTo(x + s * 0.6, y + s * 0.2, x + s * 0.35, y + s * 0.8);
+          ctx.lineTo(x - s * 0.35, y + s * 0.8);
+          ctx.quadraticCurveTo(x - s * 0.6, y + s * 0.2, x - s * 0.45, y - s * 0.8);
+          ctx.fill();
+        } else {
+          // fanous: cap, faceted glass body, base
+          ctx.fillStyle = "#8a6a2a";
+          ctx.beginPath();
+          ctx.moveTo(x, y - s * 1.1);
+          ctx.lineTo(x + s * 0.35, y - s * 0.75);
+          ctx.lineTo(x - s * 0.35, y - s * 0.75);
+          ctx.fill();
+          ctx.fillStyle = body;
+          ctx.beginPath();
+          ctx.moveTo(x - s * 0.35, y - s * 0.75);
+          ctx.lineTo(x + s * 0.35, y - s * 0.75);
+          ctx.lineTo(x + s * 0.5, y + s * 0.2);
+          ctx.lineTo(x + s * 0.3, y + s * 0.7);
+          ctx.lineTo(x - s * 0.3, y + s * 0.7);
+          ctx.lineTo(x - s * 0.5, y + s * 0.2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "rgba(120,80,20,0.8)";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(x, y - s * 0.75);
+          ctx.lineTo(x, y + s * 0.7);
+          ctx.moveTo(x - s * 0.5, y + s * 0.2);
+          ctx.lineTo(x + s * 0.5, y + s * 0.2);
+          ctx.stroke();
+          ctx.fillStyle = "#8a6a2a";
+          ctx.fillRect(x - s * 0.32, y + s * 0.7, s * 0.64, s * 0.15);
+        }
+      }
+      ctx.globalAlpha = 1;
     },
   };
 }
@@ -225,14 +549,18 @@ function fireworks(): AmbientEffect {
 /* ------------------------------------------------------------------ */
 /* CONFETTI / PETALS — paper or petals tumbling in 3D with air drag    */
 /* ------------------------------------------------------------------ */
-function tumbling(kind: "confetti" | "petals", opts: EffectOptions): AmbientEffect {
+function tumbling(kind: "confetti" | "petals" | "grains", opts: EffectOptions): AmbientEffect {
   let w = 0;
   let h = 0;
   type Piece = { x: number; y: number; vx: number; vy: number; rot: number; vrot: number; flip: number; vflip: number; size: number; color: string; z: number };
   let pieces: Piece[] = [];
   const palette =
-    kind === "petals"
-      ? ["#f59e0b", "#fbbf24", "#f97316", "#ea580c", "#dc2626"] // marigold + palash/shimul red
+    kind === "grains"
+      ? ["#e9c46a", "#d4a373", "#f4d58d", "#c99a3e"] // golden paddy
+      : kind === "petals"
+      ? opts.themeId.endsWith("jayanti")
+        ? ["#f8fafc", "#fde68a", "#fef3c7", "#ef4444"] // bokul / beli white, krishnachura red
+        : ["#f59e0b", "#fbbf24", "#f97316", "#ea580c", "#dc2626"] // marigold + palash/shimul red
       : opts.themeId === "boishakh"
         ? ["#e11d48", "#ffffff", "#fbbf24", "#b91c1c", "#f8fafc"] // shada-lal + gold
         : ["#facc15", "#f43f5e", "#38bdf8", "#a855f7", "#34d399"];
@@ -248,7 +576,7 @@ function tumbling(kind: "confetti" | "petals", opts: EffectOptions): AmbientEffe
       vrot: rand(-1.5, 1.5),
       flip: rand(0, Math.PI * 2),
       vflip: rand(2, 5),
-      size: (kind === "petals" ? rand(7, 13) : rand(5, 9)) * z,
+      size: (kind === "petals" ? rand(7, 13) : kind === "grains" ? rand(4, 6) : rand(5, 9)) * z,
       color: pick(palette),
       z,
     };
@@ -258,7 +586,7 @@ function tumbling(kind: "confetti" | "petals", opts: EffectOptions): AmbientEffe
     resize(width, height) {
       w = width;
       h = height;
-      const count = clamp(Math.round((w * h) / (kind === "petals" ? 40000 : 28000)), 18, 70);
+      const count = clamp(Math.round((w * h) / (kind === "confetti" ? 28000 : 40000)), 18, 70);
       pieces = Array.from({ length: count }, () => spawn(true));
     },
     frame(ctx, dt, t) {
@@ -299,6 +627,15 @@ function tumbling(kind: "confetti" | "petals", opts: EffectOptions): AmbientEffe
           ctx.moveTo(0, -s * 0.8);
           ctx.lineTo(0, s * 0.8);
           ctx.stroke();
+        } else if (kind === "grains") {
+          // rice grain: slim husk with a darker tip
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 0.32, p.size, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(120,80,20,0.6)";
+          ctx.beginPath();
+          ctx.ellipse(0, -p.size * 0.85, p.size * 0.12, p.size * 0.2, 0, 0, Math.PI * 2);
+          ctx.fill();
         } else {
           ctx.fillRect(-p.size / 2, -p.size * 0.3, p.size, p.size * 0.6);
         }
@@ -631,6 +968,12 @@ export function createAmbientEffect(kind: EffectKind | undefined, opts: EffectOp
       return gulal();
     case "bangla-letters":
       return banglaLetters();
+    case "kites":
+      return kites();
+    case "lanterns":
+      return lanterns(opts);
+    case "grains":
+      return tumbling("grains", opts);
     default:
       return null;
   }

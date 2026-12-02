@@ -197,6 +197,62 @@
   --color-hover: rgba(245, 158, 11, 0.15);
 }
 
+/* Shakrain (Jan 14): dusk sky over Old Dhaka rooftops */
+[data-theme="shakrain"] {
+  --color-primary: #0b1426;
+  --color-primary-foreground: #f1f5f9;
+  --color-secondary: #142039;
+  --color-accent: #f59e0b;
+  --color-edge: #2b3d63;
+  --color-subtle: #fbbf24;
+  --color-hover: rgba(245, 158, 11, 0.14);
+}
+
+/* Ramadan: indigo night, lantern gold */
+[data-theme="ramadan"] {
+  --color-primary: #0b1020;
+  --color-primary-foreground: #fef9ec;
+  --color-secondary: #141b33;
+  --color-accent: #fbbf24;
+  --color-edge: #2c3560;
+  --color-subtle: #e9c46a;
+  --color-hover: rgba(251, 191, 36, 0.13);
+}
+
+/* Nobanno: earthy harvest gold */
+[data-theme="nobanno"] {
+  --color-primary: #14110a;
+  --color-primary-foreground: #fdf8e8;
+  --color-secondary: #241e12;
+  --color-accent: #e9c46a;
+  --color-edge: #4d4126;
+  --color-subtle: #d4a373;
+  --color-hover: rgba(233, 196, 106, 0.14);
+}
+
+/* Rabindra & Nazrul Jayanti: ink black, paper white, krishnachura red */
+[data-theme="rabindra-jayanti"],
+[data-theme="nazrul-jayanti"] {
+  --color-primary: #130d0d;
+  --color-primary-foreground: #faf7f2;
+  --color-secondary: #221818;
+  --color-accent: #ef4444;
+  --color-edge: #4a3030;
+  --color-subtle: #e7c9a9;
+  --color-hover: rgba(239, 68, 68, 0.13);
+}
+
+/* Buddha Purnima: moonlit navy and saffron */
+[data-theme="buddha-purnima"] {
+  --color-primary: #0c0f1c;
+  --color-primary-foreground: #fffbeb;
+  --color-secondary: #161a2e;
+  --color-accent: #f59e0b;
+  --color-edge: #2e3352;
+  --color-subtle: #fcd34d;
+  --color-hover: rgba(245, 158, 11, 0.13);
+}
+
 /* Season: Winter night (Dec → early Feb, when no occasion is on) */
 [data-theme="winter"] {
   --color-primary: #0b1320;

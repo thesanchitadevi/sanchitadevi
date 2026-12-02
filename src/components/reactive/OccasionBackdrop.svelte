@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
-  import { activeThemeState } from "../../stores/theme.store";
+  import { activeThemeState, calendarDate } from "../../stores/theme.store";
   import { createAmbientEffect, type AmbientEffect } from "../../utils/ambientEffects";
   import WavingFlag from "./WavingFlag.svelte";
 
@@ -33,9 +33,21 @@
     halloween: { emoji: "🎃", title: "Happy Halloween!", sub: "Stay spooky" },
     "durga-puja": { emoji: "🪔", title: "Shubho Sharodiya!", sub: "Durga Puja greetings" },
     holi: { emoji: "🎨", title: "Happy Holi!", sub: "Festival of colours" },
+    shakrain: { emoji: "🪁", title: "Shubho Shakrain!", sub: "Poush Sankranti · kites over Old Dhaka" },
+    ramadan: { emoji: "🏮", title: "Ramadan Mubarak!", sub: "Wishing you a blessed month" },
+    nobanno: { emoji: "🌾", title: "Shubho Nobanno!", sub: "Celebrating the new rice harvest" },
+    "rabindra-jayanti": { emoji: "🪶", title: "Shubho Rabindra Jayanti", sub: "25 Boishakh · remembering Kobiguru Tagore" },
+    "nazrul-jayanti": { emoji: "🪶", title: "Shubho Nazrul Jayanti", sub: "11 Jaishtha · remembering Bidrohi Kobi Nazrul" },
+    "buddha-purnima": { emoji: "🪷", title: "Shubho Buddha Purnima", sub: "May peace and wisdom light your way" },
   };
 
-  $: wish = WISHES[currentThemeId] || null;
+  // New Year shows the actual year: on 31 Dec it's next year's number
+  const newYearWish = (d: Date): Wish => {
+    const year = d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear();
+    return { emoji: "🎆", title: `Happy New Year ${year}!`, sub: "Here's to a brilliant year ahead ✨" };
+  };
+
+  $: wish = currentThemeId === "new-year" ? newYearWish($calendarDate) : WISHES[currentThemeId] || null;
 
   // Closing the bubble hides it for this occasion for the rest of the session
   let dismissed: Record<string, boolean> = {};
@@ -261,29 +273,138 @@
 
 <!-- 2. BANGLADESH VICTORY DAY (16 Dec) & INDEPENDENCE DAY (26 Mar) -->
 {#if currentThemeId === "victory-day" || currentThemeId === "independence-day"}
-  <!-- Real proportions (10:6, disc at 45%), cloth physics-ish wave with light & shadow folds -->
-  <div class="fixed top-4 right-3 sm:top-6 sm:right-10 pointer-events-none z-0 select-none opacity-90">
-    <div class="sm:hidden"><WavingFlag width={130} /></div>
-    <div class="hidden sm:block"><WavingFlag width={220} /></div>
+  <!-- Free-floating flag (no pole), top-left -->
+  <div class="fixed top-6 left-12 sm:top-10 sm:left-28 pointer-events-none z-0 select-none opacity-90 flag-drift" aria-hidden="true">
+    <div class="sm:hidden"><WavingFlag width={110} pole={false} /></div>
+    <div class="hidden sm:block"><WavingFlag width={190} pole={false} /></div>
   </div>
 
-  {#if currentThemeId === "independence-day"}
-    <!-- Architectural Elevation of Jatiyo Smriti Soudho (National Memorial) -->
-    <div class="fixed bottom-0 right-0 sm:right-24 pointer-events-none z-0 opacity-12 select-none">
-      <svg class="w-56 h-44 sm:w-80 sm:h-60 fill-primary-foreground" viewBox="0 0 200 150">
-        <!-- 7 pairs of triangular wall planes forming the pyramid monument -->
-        <polygon points="100,8 75,148 125,148"/>
-        <polygon points="100,8 60,148 75,148" opacity="0.85"/>
-        <polygon points="100,8 125,148 140,148" opacity="0.85"/>
-        <polygon points="100,32 46,148 60,148" opacity="0.7"/>
-        <polygon points="100,32 140,148 154,148" opacity="0.7"/>
-        <polygon points="100,56 32,148 46,148" opacity="0.55"/>
-        <polygon points="100,56 154,148 168,148" opacity="0.55"/>
-        <polygon points="100,80 18,148 32,148" opacity="0.4"/>
-        <polygon points="100,80 168,148 182,148" opacity="0.4"/>
-      </svg>
-    </div>
-  {/if}
+  <!-- Jatiyo Smriti Soudho (National Martyrs' Memorial, Savar): seven folded
+       triangular planes, red sun behind, mirrored in the lake in front -->
+  <div class="fixed bottom-0 left-1/2 -translate-x-1/2 pointer-events-none z-0 select-none w-[340px] sm:w-[560px] opacity-60" aria-hidden="true">
+    <svg viewBox="0 0 400 270" class="w-full h-auto">
+      <defs>
+        <linearGradient id="ss-lit" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f1ede4"/>
+          <stop offset="1" stop-color="#c9c3b6"/>
+        </linearGradient>
+        <linearGradient id="ss-shade" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#9d978b"/>
+          <stop offset="1" stop-color="#6f6a61"/>
+        </linearGradient>
+        <radialGradient id="ss-sun" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0.7" stop-color="#f42a41"/>
+          <stop offset="1" stop-color="#f42a41" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="ss-fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.5"/>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <mask id="ss-reflect-mask"><rect x="0" y="206" width="400" height="64" fill="url(#ss-fade)"/></mask>
+        <g id="ss-monument">
+          {#each [6, 5, 4, 3, 2, 1, 0] as i}
+            <!-- each plane is a fold: lit left face, shaded right face -->
+            <polygon points="200,{205 - (186 - i * 20)} {200 - (30 + i * 25)},205 200,205" fill="url(#ss-lit)" stroke="var(--color-primary)" stroke-width="1.2"/>
+            <polygon points="200,{205 - (186 - i * 20)} 200,205 {200 + (30 + i * 25)},205" fill="url(#ss-shade)" stroke="var(--color-primary)" stroke-width="1.2"/>
+          {/each}
+        </g>
+      </defs>
+      <!-- rising red sun -->
+      <circle cx="200" cy="120" r="78" fill="url(#ss-sun)" opacity="0.85"/>
+      <use href="#ss-monument"/>
+      <!-- grass verge -->
+      <rect x="0" y="204" width="400" height="4" fill="#0f5132" opacity="0.9"/>
+      <!-- reflection in the lake -->
+      <g mask="url(#ss-reflect-mask)">
+        <g transform="translate(0 412) scale(1 -1)" opacity="0.6"><use href="#ss-monument"/></g>
+        <circle cx="200" cy="292" r="78" fill="url(#ss-sun)" opacity="0.4"/>
+      </g>
+    </svg>
+  </div>
+{/if}
+
+<!-- SHAKRAIN: Old Dhaka rooftop silhouettes (kites fly on the canvas) -->
+{#if currentThemeId === "shakrain"}
+  <div class="fixed bottom-0 inset-x-0 pointer-events-none z-0 select-none opacity-70" aria-hidden="true">
+    <svg viewBox="0 0 1200 160" preserveAspectRatio="none" class="w-full h-24 sm:h-36">
+      <defs>
+        <linearGradient id="sk-dusk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f97316" stop-opacity="0"/>
+          <stop offset="1" stop-color="#f97316" stop-opacity="0.25"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="1200" height="160" fill="url(#sk-dusk)"/>
+      <path fill="#070b16" d="M0,160 L0,92 L60,92 L60,70 L78,70 L78,58 L96,58 L96,70 L140,70 L140,96 L210,96 L210,64 L232,64 L232,52 L256,52 L256,64 L300,64 L300,88 L360,88 L360,56 L372,56 L372,40 L392,40 L392,56 L430,56 L430,100 L500,100 L500,74 L540,74 L540,60 L556,60 L556,74 L610,74 L610,90 L680,90 L680,50 L700,50 L700,36 L724,36 L724,50 L760,50 L760,96 L830,96 L830,70 L880,70 L880,58 L900,58 L900,70 L940,70 L940,86 L1010,86 L1010,62 L1026,62 L1026,46 L1048,46 L1048,62 L1090,62 L1090,98 L1150,98 L1150,76 L1200,76 L1200,160 Z"/>
+      <!-- rooftop people flying kites, water tanks & railings -->
+      <g fill="#070b16">
+        <rect x="80" y="48" width="12" height="10" rx="2"/><rect x="376" y="30" width="12" height="10" rx="2"/>
+        <rect x="704" y="26" width="14" height="10" rx="2"/><rect x="1030" y="36" width="12" height="10" rx="2"/>
+        <circle cx="270" cy="40" r="4"/><rect x="267" y="44" width="6" height="12"/>
+        <circle cx="590" cy="48" r="4"/><rect x="587" y="52" width="6" height="12"/>
+        <circle cx="960" cy="58" r="4"/><rect x="957" y="62" width="6" height="12"/>
+      </g>
+      <g fill="#ffcf70" opacity="0.55">
+        {#each [[110, 110], [170, 120], [250, 100], [330, 112], [470, 124], [520, 104], [640, 118], [790, 120], [860, 106], [980, 116], [1110, 124], [1170, 112]] as [x, y]}
+          <rect x={x} y={y} width="8" height="10"/>
+        {/each}
+      </g>
+    </svg>
+  </div>
+{/if}
+
+<!-- RAMADAN & EID-style crescent; BUDDHA PURNIMA full moon -->
+{#if currentThemeId === "ramadan"}
+  <div class="fixed top-10 right-6 sm:top-14 sm:right-20 pointer-events-none z-0 select-none opacity-80" aria-hidden="true">
+    <svg class="w-20 h-20 sm:w-28 sm:h-28 drop-shadow-[0_0_24px_rgba(253,230,138,0.45)]" viewBox="0 0 100 100">
+      <path d="M62,12 C36,16 22,40 28,64 C34,84 56,94 76,86 C56,84 42,68 44,48 C46,30 54,18 62,12 Z" fill="#fde68a"/>
+    </svg>
+  </div>
+{/if}
+{#if currentThemeId === "buddha-purnima"}
+  <div class="bp-moon fixed top-8 right-[10%] h-24 w-24 sm:h-36 sm:w-36 rounded-full pointer-events-none z-0" aria-hidden="true"></div>
+{/if}
+
+<!-- NOBANNO: ripe paddy stalks bending in the corner -->
+{#if currentThemeId === "nobanno"}
+  <div class="fixed bottom-0 left-0 pointer-events-none z-0 select-none opacity-70 paddy-sway origin-bottom-left" aria-hidden="true">
+    <svg class="w-56 h-56 sm:w-80 sm:h-80" viewBox="0 0 200 200">
+      {#each [[20, 60, -0.9], [40, 40, -0.6], [62, 30, -0.3], [84, 36, 0.1], [104, 52, 0.4], [124, 70, 0.7]] as [x, top, bend], k}
+        <path d="M{x},200 Q{x + bend * 20},{top + 60} {x + bend * 60},{top}" stroke="#8a9a3a" stroke-width="2" fill="none"/>
+        <path d="M{x},200 Q{x - 14},{150 - k * 4} {x - 26 + k * 6},{120 - k * 6}" stroke="#6b7d2a" stroke-width="2.5" fill="none"/>
+        {#each Array(8) as _, j}
+          <ellipse cx={x + bend * 60 * (1 - j * 0.08) + (j % 2 ? 4 : -4)} cy={top + j * 7} rx="2.6" ry="5" fill={j % 3 ? "#e9c46a" : "#d4a373"} transform="rotate({bend * 30 + (j % 2 ? 25 : -25)} {x + bend * 60 * (1 - j * 0.08) + (j % 2 ? 4 : -4)} {top + j * 7})"/>
+        {/each}
+      {/each}
+    </svg>
+  </div>
+{/if}
+
+<!-- POHELA BOISHAKH: festive paper bunting strung across the top -->
+{#if currentThemeId === "boishakh"}
+  <div class="fixed top-0 inset-x-0 pointer-events-none z-0 select-none opacity-80 bunting-sway" aria-hidden="true">
+    <svg viewBox="0 0 1200 80" preserveAspectRatio="none" class="w-full h-12 sm:h-16">
+      <path d="M0,8 Q300,48 600,8 Q900,48 1200,8" stroke="#e7e5e4" stroke-width="1.2" fill="none" opacity="0.6"/>
+      {#each Array(24) as _, i}
+        {@const x = i * 50 + 25}
+        {@const y = 8 + 40 * Math.sin(((x % 600) / 600) * Math.PI) * 0.75}
+        <polygon points="{x - 15},{y} {x + 15},{y} {x},{y + 30}" fill={["#e11d48", "#f8fafc", "#fbbf24", "#16a34a"][i % 4]} opacity="0.9"/>
+      {/each}
+    </svg>
+  </div>
+{/if}
+
+<!-- POHELA FALGUN: marigold (genda) garland swags across the top -->
+{#if currentThemeId === "falgun"}
+  <div class="fixed top-0 inset-x-0 pointer-events-none z-0 select-none opacity-75 bunting-sway" aria-hidden="true">
+    <svg viewBox="0 0 1200 70" preserveAspectRatio="none" class="w-full h-10 sm:h-14">
+      {#each Array(60) as _, i}
+        {@const x = i * 20 + 10}
+        {@const y = 6 + 44 * Math.sin(((x % 400) / 400) * Math.PI) * 0.8}
+        <circle cx={x} cy={y} r="8" fill={i % 3 === 0 ? "#f97316" : "#fbbf24"}/>
+        <circle cx={x} cy={y} r="4" fill={i % 3 === 0 ? "#ea580c" : "#f59e0b"}/>
+      {/each}
+    </svg>
+  </div>
 {/if}
 
 <!-- 3. POHELA FALGUN (13-14 Feb): Botanical Yellow Marigold Blossoms -->
@@ -316,7 +437,7 @@
 
 <!-- 4. POHELA BOISHAKH (14 Apr): Mangal Shobhajatra Traditional Folk Art Backdrop -->
 {#if currentThemeId === "boishakh"}
-  <div class="fixed bottom-2 right-2 sm:bottom-6 sm:right-10 pointer-events-none z-0 opacity-12 select-none flex items-end gap-4 sm:gap-8">
+  <div class="fixed bottom-2 left-2 sm:bottom-6 sm:left-10 pointer-events-none z-0 opacity-12 select-none flex items-end gap-4 sm:gap-8">
     <!-- Traditional Shobhajatra Folk Owl (প্যাঁচা) Mask Silhouette & Linework -->
     <svg class="w-20 h-28 sm:w-32 sm:h-44 fill-none stroke-primary-foreground" viewBox="0 0 90 120" stroke-width="2.5">
       <!-- Owl Outline -->
@@ -386,7 +507,7 @@
 
 <!-- 6. INTERNATIONAL MOTHER LANGUAGE DAY (21 Feb): Shaheed Minar Architectural Elevation -->
 {#if currentThemeId === "language-day"}
-  <div class="fixed bottom-0 right-4 sm:right-16 pointer-events-none z-0 opacity-15 select-none">
+  <div class="fixed bottom-0 left-4 sm:left-16 pointer-events-none z-0 opacity-15 select-none">
     <svg class="w-52 h-48 sm:w-80 sm:h-72" viewBox="0 0 220 200">
       <!-- Red Memorial Disc behind center canopy -->
       <circle cx="110" cy="95" r="46" fill="#dc2626" opacity="0.8"/>
@@ -407,7 +528,7 @@
 
 <!-- 7. DURGA PUJA: Realistic Autumn Kashful Plumes -->
 {#if currentThemeId === "durga-puja"}
-  <div class="fixed bottom-0 right-4 sm:right-16 pointer-events-none z-0 opacity-14 select-none">
+  <div class="fixed bottom-0 left-4 sm:left-16 pointer-events-none z-0 opacity-14 select-none">
     <svg class="w-36 h-52 sm:w-56 sm:h-72" viewBox="0 0 140 200">
       <path d="M25,200 Q40,110 50,35" stroke="#65a30d" stroke-width="2.5" fill="none"/>
       <path d="M48,200 Q65,120 80,50" stroke="#65a30d" stroke-width="2.5" fill="none"/>
@@ -422,7 +543,7 @@
 
 <!-- 8. HALLOWEEN: Realistic Nocturnal Bats & Carved Jack-o'-Lantern Silhouette -->
 {#if currentThemeId === "halloween"}
-  <div class="fixed bottom-4 right-4 sm:bottom-8 sm:right-12 pointer-events-none z-0 opacity-14 select-none flex items-end gap-3">
+  <div class="fixed bottom-4 left-4 sm:bottom-8 sm:left-12 pointer-events-none z-0 opacity-14 select-none flex items-end gap-3">
     <svg class="w-22 h-22 sm:w-32 sm:h-32 fill-primary-foreground" viewBox="0 0 90 90">
       <!-- Pumpkin Silhouette -->
       <ellipse cx="45" cy="54" rx="38" ry="30" opacity="0.85"/>
@@ -456,6 +577,53 @@
       radial-gradient(ellipse 34% 110% at 66% 100%, #f4f8ff 40%, transparent 72%),
       radial-gradient(ellipse 24% 75% at 90% 100%, #eef4fc 40%, transparent 72%);
     filter: blur(2px);
+  }
+
+  .bp-moon {
+    background:
+      radial-gradient(circle at 36% 40%, rgba(170, 160, 140, 0.3) 0 10%, transparent 11%),
+      radial-gradient(circle at 62% 60%, rgba(170, 160, 140, 0.25) 0 13%, transparent 14%),
+      radial-gradient(circle at 40% 40%, #fffdf2, #f6edd0 60%, #e2d4aa);
+    box-shadow: 0 0 60px 18px rgba(255, 236, 180, 0.2);
+    opacity: 0.9;
+  }
+
+  .paddy-sway {
+    animation: paddySway 5s ease-in-out infinite alternate;
+  }
+  @keyframes paddySway {
+    from {
+      transform: rotate(-1.5deg);
+    }
+    to {
+      transform: rotate(1.5deg);
+    }
+  }
+
+  .bunting-sway {
+    transform-origin: top center;
+    animation: buntingSway 4s ease-in-out infinite alternate;
+  }
+  @keyframes buntingSway {
+    from {
+      transform: translateY(-2px) skewX(-0.6deg);
+    }
+    to {
+      transform: translateY(2px) skewX(0.6deg);
+    }
+  }
+
+  /* free-floating flag bobs gently in the breeze */
+  .flag-drift {
+    animation: flagDrift 6s ease-in-out infinite alternate;
+  }
+  @keyframes flagDrift {
+    from {
+      transform: translateY(-3px) rotate(-1deg);
+    }
+    to {
+      transform: translateY(4px) rotate(1deg);
+    }
   }
 
   /* Greeting bubble pops up from the corner */

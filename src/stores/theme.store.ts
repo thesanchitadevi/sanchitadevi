@@ -19,6 +19,9 @@ export const selectedThemeId = atom<string>("auto");
 // Current calendar detected occasion (or ambient season, e.g. winter)
 export const currentOccasion = atom<ThemeConfig | null>(null);
 
+// The calendar day the theme was resolved for (real "today", or the ?date= preview)
+export const calendarDate = atom<Date>(new Date());
+
 // Resolved active theme
 export const activeThemeState = computed(
   [selectedThemeId, currentOccasion],
@@ -89,6 +92,7 @@ let lastCheckedDay = "";
 /** Re-evaluate the calendar for "now" (or the ?date= preview) and apply it. */
 function refreshFromCalendar(date: Date) {
   lastCheckedDay = date.toDateString();
+  calendarDate.set(date);
   currentOccasion.set(detectCurrentOccasion(date) || detectSeasonTheme(date));
   if (selectedThemeId.get() === "auto") applyThemeToDOM(activeThemeState.get().theme);
 }

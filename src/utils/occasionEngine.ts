@@ -150,16 +150,30 @@ export function createOccasionEngine() {
     if (between(on(10, 30), on(10, 31))) return "halloween";
     if (between(on(2, 13), on(2, 15))) return "falgun";
     if (between(on(4, 13), on(4, 15))) return "boishakh";
+    // Shakrain (Poush Sankranti) — kite festival of Old Dhaka
+    if (between(on(1, 13), on(1, 15))) return "shakrain";
+    // Rabindra Jayanti (25 Boishakh) & Nazrul Jayanti (11 Jaishtha), revised Bangla calendar
+    if (between(on(5, 7), on(5, 8))) return "rabindra-jayanti";
+    if (between(on(5, 24), on(5, 25))) return "nazrul-jayanti";
+    // Nobanno — harvest festival, 1 Agrahayan
+    if (between(on(11, 15), on(11, 16))) return "nobanno";
 
     // Holi / Dol Purnima — the Phalguna full moon, which always lands between
     // late Feb and late March. Theme runs from Holika Dahan eve to the day after.
     const holiMoon = moonIn(y, 0.5, on(2, 26), on(3, 27));
     if (holiMoon !== null && today >= holiMoon - 1 && today <= holiMoon + 1) return "holi";
 
+    // Buddha Purnima — the Vesak full moon (late April → late May), eve + day
+    const vesak = moonIn(y, 0.5, on(4, 25), on(5, 24));
+    if (vesak !== null && today >= vesak - 1 && today <= vesak) return "buddha-purnima";
+
     // Durga Puja — Mahalaya is the Ashvin new moon (mid-Sep → mid-Oct).
     // Panchami (eve) is ~6 days later, Bijoya Dashami ~11 days later.
     const mahalaya = moonIn(y, 0, on(9, 16), on(10, 15));
     if (mahalaya !== null && today >= mahalaya + 6 && today <= mahalaya + 11) return "durga-puja";
+
+    // Ramadan — the whole Hijri month 9 (Eid takes over from the 29th)
+    if (h.m === 9) return "ramadan";
 
     return null;
   }
