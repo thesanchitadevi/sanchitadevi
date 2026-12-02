@@ -3,7 +3,6 @@ import {
   detectCurrentOccasion,
   detectSeasonTheme,
   getThemeById,
-  generateFaviconDataUri,
   type ThemeConfig,
 } from "../utils/themeEvents";
 
@@ -42,25 +41,13 @@ export const activeThemeState = computed(
 );
 
 /**
- * Applies the given theme and favicon to the DOM
+ * Applies the given theme to the DOM
  */
 export function applyThemeToDOM(theme: ThemeConfig) {
   if (typeof document === "undefined") return;
 
   document.documentElement.setAttribute("data-theme", theme.id);
-
-  const faviconUrl = theme.faviconSvg
-    ? generateFaviconDataUri(theme.faviconSvg)
-    : "/favicon.svg";
-
-  let iconLink = document.querySelector<HTMLLinkElement>("link[rel='icon']");
-  if (!iconLink) {
-    iconLink = document.createElement("link");
-    iconLink.rel = "icon";
-    document.head.appendChild(iconLink);
-  }
-  iconLink.type = "image/svg+xml";
-  iconLink.href = faviconUrl;
+  // The favicon always stays the site's own "S" (public/favicon.svg)
 }
 
 /** `?date=2026-12-25` lets you preview any day. Parsed as a local calendar date. */
