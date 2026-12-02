@@ -2,6 +2,34 @@
 import "../styles/tailwind.css";
 import { siteTitle } from "../data/site.json";
 import { ClientRouter } from "astro:transitions";
+import { createOccasionEngine } from "../utils/occasionEngine";
+
+// Runs synchronously in <head>, so the first paint already has the right theme.
+const themeBootScript = `(function () {
+  try {
+    var params = new URLSearchParams(location.search);
+    var themeId = params.get("theme");
+    if (themeId === "auto" || themeId === "reset") {
+      try { sessionStorage.removeItem("preview_theme"); } catch (e) {}
+      themeId = null;
+    } else if (themeId) {
+      try { sessionStorage.setItem("preview_theme", themeId); } catch (e) {}
+    } else {
+      try { themeId = sessionStorage.getItem("preview_theme"); } catch (e) {}
+    }
+    if (!themeId) {
+      var now = new Date();
+      var raw = params.get("date");
+      if (raw) {
+        var m = raw.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+        var p = m ? new Date(+m[1], +m[2] - 1, +m[3], 12) : new Date(raw);
+        if (!isNaN(p.getTime())) now = p;
+      }
+      themeId = (${createOccasionEngine.toString()})().resolve(now);
+    }
+    document.documentElement.setAttribute("data-theme", themeId);
+  } catch (e) {}
+})();`;
 
 interface Props {
   pageTitle: string;
@@ -30,6 +58,10 @@ const {
   href={new URL("rss.xml", Astro.site)}
 />
 <meta name="generator" content={Astro.generator} />
+
+<!-- Anti-FOUC: pick the theme from the live calendar before first paint.
+     The occasion engine is inlined from occasionEngine.ts (single source of truth). -->
+<script is:inline set:html={themeBootScript} />
 
 <!-- Font preloads -->
 <link
@@ -63,6 +95,3 @@ const {
 <meta property="twitter:image" content={new URL(pageThumbnail, Astro.url)} />
 
 <ClientRouter />
-
-
-
