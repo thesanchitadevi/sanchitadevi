@@ -3,7 +3,7 @@ import { getCollection } from "astro:content";
 import { siteTitle, SiteDescription } from "../data/site.json";
 
 export async function GET(context) {
-  const posts = await getCollection("posts");
+  const posts = await getCollection("posts", ({ data }) => data.published);
   return rss({
     title: siteTitle,
     description: SiteDescription,
