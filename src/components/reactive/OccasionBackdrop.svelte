@@ -170,7 +170,6 @@
         class="relative rounded-2xl rounded-br-md border border-accent/60 bg-secondary/85 backdrop-blur-md px-5 py-4 pr-10 shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
       >
         <div class="flex items-center gap-3">
-          <span class="text-3xl sm:text-4xl leading-none" aria-hidden="true">{wish.emoji}</span>
           <div>
             <p class="text-2xl sm:text-3xl font-bold leading-tight text-primary-foreground">{wish.title}</p>
             <p class="mt-0.5 text-sm sm:text-base text-subtle">{wish.sub}</p>
@@ -273,11 +272,13 @@
 
 <!-- 2. BANGLADESH VICTORY DAY (16 Dec) & INDEPENDENCE DAY (26 Mar) -->
 {#if currentThemeId === "victory-day" || currentThemeId === "independence-day"}
-  <!-- Free-floating flag (no pole), top-left -->
+  <!-- Free-floating flag (no pole), top-left — Independence Day only -->
+  {#if currentThemeId === "independence-day"}
   <div class="fixed top-6 left-12 sm:top-10 sm:left-28 pointer-events-none z-0 select-none opacity-90 flag-drift" aria-hidden="true">
     <div class="sm:hidden"><WavingFlag width={110} pole={false} /></div>
     <div class="hidden sm:block"><WavingFlag width={190} pole={false} /></div>
   </div>
+  {/if}
 
   <!-- Jatiyo Smriti Soudho (National Martyrs' Memorial, Savar): seven folded
        triangular planes, red sun behind, mirrored in the lake in front -->
@@ -435,9 +436,258 @@
   </div>
 {/if}
 
+<!-- POHELA BOISHAKH: panta ilish on a clay shanki, plus an alpana behind the content -->
+{#if currentThemeId === "boishakh"}
+  <div class="fixed inset-0 flex items-center justify-center pointer-events-none z-0 select-none" aria-hidden="true">
+    <svg class="alpana-spin w-[90vmin] h-[90vmin] opacity-[0.045]" viewBox="-100 -100 200 200" fill="none" stroke="#fff1f2" stroke-width="1.2">
+      <circle r="96"/><circle r="88" stroke-dasharray="2 4"/><circle r="30"/><circle r="12" fill="#fff1f2"/>
+      {#each Array(16) as _, i}
+        <g transform="rotate({i * 22.5})">
+          <path d="M0,-32 C10,-48 10,-62 0,-80 C-10,-62 -10,-48 0,-32 Z"/>
+          <path d="M0,-44 C4,-52 4,-60 0,-68 C-4,-60 -4,-52 0,-44 Z" fill="#fff1f2"/>
+          <circle cy="-86" r="3"/>
+        </g>
+      {/each}
+      {#each Array(8) as _, i}
+        <g transform="rotate({i * 45 + 22.5})"><path d="M0,-14 Q8,-22 0,-28 Q-8,-22 0,-14 Z"/></g>
+      {/each}
+    </svg>
+  </div>
+
+  <div class="fixed bottom-0 left-0 sm:left-4 pointer-events-none z-0 select-none w-64 sm:w-96 opacity-95" aria-hidden="true">
+    <svg viewBox="0 0 300 200" class="w-full h-auto drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)]">
+      <defs>
+        <radialGradient id="pi-clay" cx="0.45" cy="0.35" r="0.75">
+          <stop offset="0" stop-color="#c8693a"/>
+          <stop offset="0.7" stop-color="#9a4523"/>
+          <stop offset="1" stop-color="#6e2d14"/>
+        </radialGradient>
+        <radialGradient id="pi-inner" cx="0.5" cy="0.4" r="0.7">
+          <stop offset="0" stop-color="#a24a25"/>
+          <stop offset="1" stop-color="#7a3418"/>
+        </radialGradient>
+        <radialGradient id="pi-water" cx="0.45" cy="0.4" r="0.7">
+          <stop offset="0" stop-color="#f3f1ea" stop-opacity="0.75"/>
+          <stop offset="1" stop-color="#d9d4c4" stop-opacity="0.35"/>
+        </radialGradient>
+        <linearGradient id="pi-fry" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#e2a24a"/>
+          <stop offset="0.55" stop-color="#b8661f"/>
+          <stop offset="1" stop-color="#7c3a10"/>
+        </linearGradient>
+        <linearGradient id="pi-chili" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#3f8f2a"/>
+          <stop offset="0.5" stop-color="#6cc04a"/>
+          <stop offset="1" stop-color="#2f6e1f"/>
+        </linearGradient>
+      </defs>
+      <!-- table shadow -->
+      <ellipse cx="150" cy="168" rx="140" ry="26" fill="#000" opacity="0.35"/>
+      <!-- clay shanki (plate) -->
+      <ellipse cx="150" cy="118" rx="140" ry="58" fill="url(#pi-clay)"/>
+      <ellipse cx="150" cy="114" rx="124" ry="48" fill="url(#pi-inner)"/>
+      <ellipse cx="150" cy="112" rx="132" ry="53" fill="none" stroke="#e08a5a" stroke-opacity="0.35" stroke-width="2"/>
+      <!-- panta bhat: soaked rice in its water -->
+      <ellipse cx="120" cy="112" rx="66" ry="29" fill="url(#pi-water)"/>
+      <g>
+          <ellipse cx="107.9" cy="120.3" rx="3.2" ry="1.3" transform="rotate(117 107.9 120.3)" fill="#ffffff"/>
+          <ellipse cx="125.7" cy="105.4" rx="3.2" ry="1.3" transform="rotate(105 125.7 105.4)" fill="#efece2"/>
+          <ellipse cx="121.7" cy="118.9" rx="3.2" ry="1.3" transform="rotate(75 121.7 118.9)" fill="#ffffff"/>
+          <ellipse cx="149.8" cy="120.4" rx="3.2" ry="1.3" transform="rotate(149 149.8 120.4)" fill="#ffffff"/>
+          <ellipse cx="161.6" cy="105.8" rx="3.2" ry="1.3" transform="rotate(105 161.6 105.8)" fill="#ffffff"/>
+          <ellipse cx="85.7" cy="105.0" rx="3.2" ry="1.3" transform="rotate(176 85.7 105.0)" fill="#ffffff"/>
+          <ellipse cx="98.2" cy="108.9" rx="3.2" ry="1.3" transform="rotate(75 98.2 108.9)" fill="#efece2"/>
+          <ellipse cx="141.8" cy="121.0" rx="3.2" ry="1.3" transform="rotate(147 141.8 121.0)" fill="#ffffff"/>
+          <ellipse cx="153.0" cy="122.9" rx="3.2" ry="1.3" transform="rotate(34 153.0 122.9)" fill="#ffffff"/>
+          <ellipse cx="104.1" cy="110.2" rx="3.2" ry="1.3" transform="rotate(11 104.1 110.2)" fill="#ffffff"/>
+          <ellipse cx="75.7" cy="112.4" rx="3.2" ry="1.3" transform="rotate(140 75.7 112.4)" fill="#f7f5ee"/>
+          <ellipse cx="84.5" cy="103.7" rx="3.2" ry="1.3" transform="rotate(54 84.5 103.7)" fill="#ffffff"/>
+          <ellipse cx="109.0" cy="100.7" rx="3.2" ry="1.3" transform="rotate(103 109.0 100.7)" fill="#efece2"/>
+          <ellipse cx="84.0" cy="112.4" rx="3.2" ry="1.3" transform="rotate(81 84.0 112.4)" fill="#efece2"/>
+          <ellipse cx="137.8" cy="111.0" rx="3.2" ry="1.3" transform="rotate(75 137.8 111.0)" fill="#f7f5ee"/>
+          <ellipse cx="141.4" cy="125.7" rx="3.2" ry="1.3" transform="rotate(7 141.4 125.7)" fill="#efece2"/>
+          <ellipse cx="156.3" cy="120.4" rx="3.2" ry="1.3" transform="rotate(142 156.3 120.4)" fill="#f7f5ee"/>
+          <ellipse cx="99.6" cy="124.0" rx="3.2" ry="1.3" transform="rotate(89 99.6 124.0)" fill="#f7f5ee"/>
+          <ellipse cx="134.1" cy="115.1" rx="3.2" ry="1.3" transform="rotate(49 134.1 115.1)" fill="#efece2"/>
+          <ellipse cx="110.7" cy="106.9" rx="3.2" ry="1.3" transform="rotate(126 110.7 106.9)" fill="#efece2"/>
+          <ellipse cx="75.8" cy="102.7" rx="3.2" ry="1.3" transform="rotate(80 75.8 102.7)" fill="#efece2"/>
+          <ellipse cx="82.3" cy="124.9" rx="3.2" ry="1.3" transform="rotate(4 82.3 124.9)" fill="#f7f5ee"/>
+          <ellipse cx="90.1" cy="126.8" rx="3.2" ry="1.3" transform="rotate(89 90.1 126.8)" fill="#ffffff"/>
+          <ellipse cx="120.4" cy="103.4" rx="3.2" ry="1.3" transform="rotate(45 120.4 103.4)" fill="#f7f5ee"/>
+          <ellipse cx="153.4" cy="103.6" rx="3.2" ry="1.3" transform="rotate(30 153.4 103.6)" fill="#f7f5ee"/>
+          <ellipse cx="66.1" cy="105.1" rx="3.2" ry="1.3" transform="rotate(147 66.1 105.1)" fill="#efece2"/>
+          <ellipse cx="111.4" cy="127.2" rx="3.2" ry="1.3" transform="rotate(65 111.4 127.2)" fill="#f7f5ee"/>
+          <ellipse cx="139.7" cy="109.6" rx="3.2" ry="1.3" transform="rotate(32 139.7 109.6)" fill="#ffffff"/>
+          <ellipse cx="114.5" cy="109.8" rx="3.2" ry="1.3" transform="rotate(150 114.5 109.8)" fill="#ffffff"/>
+          <ellipse cx="117.7" cy="113.5" rx="3.2" ry="1.3" transform="rotate(75 117.7 113.5)" fill="#f7f5ee"/>
+          <ellipse cx="92.7" cy="103.4" rx="3.2" ry="1.3" transform="rotate(23 92.7 103.4)" fill="#efece2"/>
+          <ellipse cx="162.7" cy="106.0" rx="3.2" ry="1.3" transform="rotate(133 162.7 106.0)" fill="#f7f5ee"/>
+          <ellipse cx="159.4" cy="99.5" rx="3.2" ry="1.3" transform="rotate(157 159.4 99.5)" fill="#efece2"/>
+          <ellipse cx="89.4" cy="121.5" rx="3.2" ry="1.3" transform="rotate(19 89.4 121.5)" fill="#efece2"/>
+          <ellipse cx="97.5" cy="118.1" rx="3.2" ry="1.3" transform="rotate(177 97.5 118.1)" fill="#f7f5ee"/>
+          <ellipse cx="135.7" cy="123.9" rx="3.2" ry="1.3" transform="rotate(9 135.7 123.9)" fill="#ffffff"/>
+          <ellipse cx="79.2" cy="104.8" rx="3.2" ry="1.3" transform="rotate(171 79.2 104.8)" fill="#efece2"/>
+          <ellipse cx="171.5" cy="115.6" rx="3.2" ry="1.3" transform="rotate(111 171.5 115.6)" fill="#ffffff"/>
+          <ellipse cx="80.4" cy="94.5" rx="3.2" ry="1.3" transform="rotate(108 80.4 94.5)" fill="#f7f5ee"/>
+          <ellipse cx="156.3" cy="127.4" rx="3.2" ry="1.3" transform="rotate(179 156.3 127.4)" fill="#f7f5ee"/>
+          <ellipse cx="85.9" cy="113.6" rx="3.2" ry="1.3" transform="rotate(26 85.9 113.6)" fill="#efece2"/>
+          <ellipse cx="101.6" cy="122.3" rx="3.2" ry="1.3" transform="rotate(149 101.6 122.3)" fill="#ffffff"/>
+          <ellipse cx="91.9" cy="110.9" rx="3.2" ry="1.3" transform="rotate(171 91.9 110.9)" fill="#f7f5ee"/>
+          <ellipse cx="143.9" cy="126.1" rx="3.2" ry="1.3" transform="rotate(5 143.9 126.1)" fill="#efece2"/>
+          <ellipse cx="104.2" cy="130.4" rx="3.2" ry="1.3" transform="rotate(16 104.2 130.4)" fill="#f7f5ee"/>
+          <ellipse cx="63.1" cy="109.4" rx="3.2" ry="1.3" transform="rotate(64 63.1 109.4)" fill="#ffffff"/>
+          <ellipse cx="67.9" cy="107.7" rx="3.2" ry="1.3" transform="rotate(59 67.9 107.7)" fill="#ffffff"/>
+          <ellipse cx="79.0" cy="98.1" rx="3.2" ry="1.3" transform="rotate(136 79.0 98.1)" fill="#ffffff"/>
+          <ellipse cx="136.1" cy="91.6" rx="3.2" ry="1.3" transform="rotate(133 136.1 91.6)" fill="#ffffff"/>
+          <ellipse cx="130.6" cy="128.0" rx="3.2" ry="1.3" transform="rotate(132 130.6 128.0)" fill="#ffffff"/>
+          <ellipse cx="127.9" cy="96.0" rx="3.2" ry="1.3" transform="rotate(35 127.9 96.0)" fill="#efece2"/>
+          <ellipse cx="155.3" cy="107.7" rx="3.2" ry="1.3" transform="rotate(169 155.3 107.7)" fill="#f7f5ee"/>
+          <ellipse cx="151.6" cy="108.0" rx="3.2" ry="1.3" transform="rotate(40 151.6 108.0)" fill="#ffffff"/>
+          <ellipse cx="84.9" cy="114.6" rx="3.2" ry="1.3" transform="rotate(87 84.9 114.6)" fill="#efece2"/>
+          <ellipse cx="139.6" cy="98.0" rx="3.2" ry="1.3" transform="rotate(118 139.6 98.0)" fill="#efece2"/>
+          <ellipse cx="158.6" cy="121.9" rx="3.2" ry="1.3" transform="rotate(164 158.6 121.9)" fill="#efece2"/>
+          <ellipse cx="118.0" cy="95.4" rx="3.2" ry="1.3" transform="rotate(32 118.0 95.4)" fill="#efece2"/>
+          <ellipse cx="92.3" cy="130.7" rx="3.2" ry="1.3" transform="rotate(175 92.3 130.7)" fill="#f7f5ee"/>
+          <ellipse cx="69.3" cy="116.7" rx="3.2" ry="1.3" transform="rotate(15 69.3 116.7)" fill="#ffffff"/>
+          <ellipse cx="128.0" cy="119.5" rx="3.2" ry="1.3" transform="rotate(27 128.0 119.5)" fill="#f7f5ee"/>
+          <ellipse cx="125.7" cy="103.4" rx="3.2" ry="1.3" transform="rotate(149 125.7 103.4)" fill="#f7f5ee"/>
+          <ellipse cx="99.1" cy="100.1" rx="3.2" ry="1.3" transform="rotate(99 99.1 100.1)" fill="#ffffff"/>
+          <ellipse cx="169.4" cy="114.9" rx="3.2" ry="1.3" transform="rotate(131 169.4 114.9)" fill="#ffffff"/>
+          <ellipse cx="62.7" cy="108.1" rx="3.2" ry="1.3" transform="rotate(78 62.7 108.1)" fill="#ffffff"/>
+          <ellipse cx="130.3" cy="102.2" rx="3.2" ry="1.3" transform="rotate(45 130.3 102.2)" fill="#f7f5ee"/>
+          <ellipse cx="67.3" cy="111.8" rx="3.2" ry="1.3" transform="rotate(59 67.3 111.8)" fill="#efece2"/>
+          <ellipse cx="99.7" cy="116.2" rx="3.2" ry="1.3" transform="rotate(164 99.7 116.2)" fill="#f7f5ee"/>
+          <ellipse cx="155.8" cy="100.3" rx="3.2" ry="1.3" transform="rotate(147 155.8 100.3)" fill="#efece2"/>
+          <ellipse cx="69.2" cy="123.0" rx="3.2" ry="1.3" transform="rotate(90 69.2 123.0)" fill="#efece2"/>
+          <ellipse cx="142.0" cy="126.0" rx="3.2" ry="1.3" transform="rotate(157 142.0 126.0)" fill="#ffffff"/>
+          <ellipse cx="78.3" cy="98.7" rx="3.2" ry="1.3" transform="rotate(27 78.3 98.7)" fill="#ffffff"/>
+          <ellipse cx="69.3" cy="115.4" rx="3.2" ry="1.3" transform="rotate(100 69.3 115.4)" fill="#f7f5ee"/>
+          <ellipse cx="100.6" cy="96.1" rx="3.2" ry="1.3" transform="rotate(87 100.6 96.1)" fill="#ffffff"/>
+          <ellipse cx="128.3" cy="108.2" rx="3.2" ry="1.3" transform="rotate(34 128.3 108.2)" fill="#ffffff"/>
+          <ellipse cx="123.8" cy="95.1" rx="3.2" ry="1.3" transform="rotate(101 123.8 95.1)" fill="#ffffff"/>
+          <ellipse cx="75.5" cy="118.6" rx="3.2" ry="1.3" transform="rotate(91 75.5 118.6)" fill="#efece2"/>
+          <ellipse cx="127.5" cy="124.0" rx="3.2" ry="1.3" transform="rotate(91 127.5 124.0)" fill="#f7f5ee"/>
+          <ellipse cx="89.2" cy="111.4" rx="3.2" ry="1.3" transform="rotate(94 89.2 111.4)" fill="#f7f5ee"/>
+          <ellipse cx="166.5" cy="101.4" rx="3.2" ry="1.3" transform="rotate(36 166.5 101.4)" fill="#f7f5ee"/>
+          <ellipse cx="131.2" cy="118.4" rx="3.2" ry="1.3" transform="rotate(80 131.2 118.4)" fill="#ffffff"/>
+          <ellipse cx="100.0" cy="98.2" rx="3.2" ry="1.3" transform="rotate(38 100.0 98.2)" fill="#f7f5ee"/>
+          <ellipse cx="129.6" cy="89.8" rx="3.2" ry="1.3" transform="rotate(28 129.6 89.8)" fill="#efece2"/>
+          <ellipse cx="96.2" cy="100.6" rx="3.2" ry="1.3" transform="rotate(46 96.2 100.6)" fill="#ffffff"/>
+          <ellipse cx="144.6" cy="109.7" rx="3.2" ry="1.3" transform="rotate(171 144.6 109.7)" fill="#f7f5ee"/>
+          <ellipse cx="135.5" cy="105.6" rx="3.2" ry="1.3" transform="rotate(120 135.5 105.6)" fill="#ffffff"/>
+          <ellipse cx="138.1" cy="125.4" rx="3.2" ry="1.3" transform="rotate(93 138.1 125.4)" fill="#f7f5ee"/>
+          <ellipse cx="87.5" cy="118.8" rx="3.2" ry="1.3" transform="rotate(17 87.5 118.8)" fill="#f7f5ee"/>
+          <ellipse cx="160.8" cy="114.2" rx="3.2" ry="1.3" transform="rotate(79 160.8 114.2)" fill="#ffffff"/>
+          <ellipse cx="86.8" cy="123.5" rx="3.2" ry="1.3" transform="rotate(53 86.8 123.5)" fill="#ffffff"/>
+          <ellipse cx="160.2" cy="127.0" rx="3.2" ry="1.3" transform="rotate(41 160.2 127.0)" fill="#ffffff"/>
+          <ellipse cx="144.1" cy="118.3" rx="3.2" ry="1.3" transform="rotate(163 144.1 118.3)" fill="#ffffff"/>
+          <ellipse cx="115.3" cy="120.6" rx="3.2" ry="1.3" transform="rotate(76 115.3 120.6)" fill="#efece2"/>
+          <ellipse cx="130.4" cy="100.9" rx="3.2" ry="1.3" transform="rotate(27 130.4 100.9)" fill="#efece2"/>
+          <ellipse cx="74.2" cy="103.4" rx="3.2" ry="1.3" transform="rotate(16 74.2 103.4)" fill="#ffffff"/>
+          <ellipse cx="125.6" cy="102.2" rx="3.2" ry="1.3" transform="rotate(161 125.6 102.2)" fill="#f7f5ee"/>
+          <ellipse cx="160.8" cy="104.8" rx="3.2" ry="1.3" transform="rotate(144 160.8 104.8)" fill="#ffffff"/>
+          <ellipse cx="96.7" cy="104.9" rx="3.2" ry="1.3" transform="rotate(48 96.7 104.9)" fill="#ffffff"/>
+          <ellipse cx="85.6" cy="116.0" rx="3.2" ry="1.3" transform="rotate(100 85.6 116.0)" fill="#f7f5ee"/>
+          <ellipse cx="109.3" cy="108.5" rx="3.2" ry="1.3" transform="rotate(128 109.3 108.5)" fill="#ffffff"/>
+          <ellipse cx="147.1" cy="109.6" rx="3.2" ry="1.3" transform="rotate(33 147.1 109.6)" fill="#f7f5ee"/>
+          <ellipse cx="88.8" cy="99.4" rx="3.2" ry="1.3" transform="rotate(37 88.8 99.4)" fill="#f7f5ee"/>
+          <ellipse cx="93.5" cy="112.0" rx="3.2" ry="1.3" transform="rotate(62 93.5 112.0)" fill="#ffffff"/>
+          <ellipse cx="129.1" cy="111.8" rx="3.2" ry="1.3" transform="rotate(3 129.1 111.8)" fill="#efece2"/>
+          <ellipse cx="94.0" cy="108.7" rx="3.2" ry="1.3" transform="rotate(85 94.0 108.7)" fill="#f7f5ee"/>
+          <ellipse cx="159.2" cy="125.4" rx="3.2" ry="1.3" transform="rotate(78 159.2 125.4)" fill="#f7f5ee"/>
+          <ellipse cx="65.6" cy="105.6" rx="3.2" ry="1.3" transform="rotate(175 65.6 105.6)" fill="#f7f5ee"/>
+          <ellipse cx="96.1" cy="90.0" rx="3.2" ry="1.3" transform="rotate(62 96.1 90.0)" fill="#efece2"/>
+          <ellipse cx="115.1" cy="103.1" rx="3.2" ry="1.3" transform="rotate(178 115.1 103.1)" fill="#ffffff"/>
+          <ellipse cx="121.6" cy="109.6" rx="3.2" ry="1.3" transform="rotate(113 121.6 109.6)" fill="#f7f5ee"/>
+          <ellipse cx="105.6" cy="114.4" rx="3.2" ry="1.3" transform="rotate(120 105.6 114.4)" fill="#f7f5ee"/>
+          <ellipse cx="150.6" cy="97.7" rx="3.2" ry="1.3" transform="rotate(51 150.6 97.7)" fill="#ffffff"/>
+          <ellipse cx="113.7" cy="107.2" rx="3.2" ry="1.3" transform="rotate(33 113.7 107.2)" fill="#f7f5ee"/>
+          <ellipse cx="89.9" cy="116.1" rx="3.2" ry="1.3" transform="rotate(173 89.9 116.1)" fill="#efece2"/>
+          <ellipse cx="113.2" cy="116.0" rx="3.2" ry="1.3" transform="rotate(159 113.2 116.0)" fill="#ffffff"/>
+          <ellipse cx="116.8" cy="112.6" rx="3.2" ry="1.3" transform="rotate(69 116.8 112.6)" fill="#f7f5ee"/>
+          <ellipse cx="109.5" cy="131.1" rx="3.2" ry="1.3" transform="rotate(45 109.5 131.1)" fill="#ffffff"/>
+          <ellipse cx="162.1" cy="123.7" rx="3.2" ry="1.3" transform="rotate(26 162.1 123.7)" fill="#efece2"/>
+          <ellipse cx="126.4" cy="112.9" rx="3.2" ry="1.3" transform="rotate(55 126.4 112.9)" fill="#ffffff"/>
+          <ellipse cx="166.9" cy="123.9" rx="3.2" ry="1.3" transform="rotate(154 166.9 123.9)" fill="#ffffff"/>
+          <ellipse cx="91.1" cy="95.0" rx="3.2" ry="1.3" transform="rotate(158 91.1 95.0)" fill="#f7f5ee"/>
+          <ellipse cx="122.4" cy="91.7" rx="3.2" ry="1.3" transform="rotate(89 122.4 91.7)" fill="#f7f5ee"/>
+          <ellipse cx="110.5" cy="93.0" rx="3.2" ry="1.3" transform="rotate(8 110.5 93.0)" fill="#efece2"/>
+          <ellipse cx="153.8" cy="100.1" rx="3.2" ry="1.3" transform="rotate(132 153.8 100.1)" fill="#efece2"/>
+          <ellipse cx="144.9" cy="125.3" rx="3.2" ry="1.3" transform="rotate(91 144.9 125.3)" fill="#ffffff"/>
+          <ellipse cx="138.5" cy="95.7" rx="3.2" ry="1.3" transform="rotate(161 138.5 95.7)" fill="#efece2"/>
+          <ellipse cx="162.7" cy="106.8" rx="3.2" ry="1.3" transform="rotate(15 162.7 106.8)" fill="#ffffff"/>
+          <ellipse cx="141.3" cy="122.7" rx="3.2" ry="1.3" transform="rotate(19 141.3 122.7)" fill="#f7f5ee"/>
+          <ellipse cx="75.1" cy="105.2" rx="3.2" ry="1.3" transform="rotate(113 75.1 105.2)" fill="#efece2"/>
+          <ellipse cx="119.0" cy="124.3" rx="3.2" ry="1.3" transform="rotate(82 119.0 124.3)" fill="#ffffff"/>
+          <ellipse cx="117.6" cy="95.0" rx="3.2" ry="1.3" transform="rotate(96 117.6 95.0)" fill="#efece2"/>
+          <ellipse cx="68.6" cy="108.6" rx="3.2" ry="1.3" transform="rotate(85 68.6 108.6)" fill="#ffffff"/>
+          <ellipse cx="134.0" cy="102.4" rx="3.2" ry="1.3" transform="rotate(136 134.0 102.4)" fill="#ffffff"/>
+          <ellipse cx="114.3" cy="88.3" rx="3.2" ry="1.3" transform="rotate(89 114.3 88.3)" fill="#f7f5ee"/>
+          <ellipse cx="167.0" cy="122.6" rx="3.2" ry="1.3" transform="rotate(52 167.0 122.6)" fill="#ffffff"/>
+          <ellipse cx="83.5" cy="99.1" rx="3.2" ry="1.3" transform="rotate(14 83.5 99.1)" fill="#ffffff"/>
+          <ellipse cx="95.0" cy="128.9" rx="3.2" ry="1.3" transform="rotate(125 95.0 128.9)" fill="#efece2"/>
+          <ellipse cx="112.1" cy="110.9" rx="3.2" ry="1.3" transform="rotate(11 112.1 110.9)" fill="#f7f5ee"/>
+          <ellipse cx="136.0" cy="110.7" rx="3.2" ry="1.3" transform="rotate(39 136.0 110.7)" fill="#f7f5ee"/>
+          <ellipse cx="107.4" cy="128.7" rx="3.2" ry="1.3" transform="rotate(84 107.4 128.7)" fill="#f7f5ee"/>
+          <ellipse cx="124.2" cy="88.2" rx="3.2" ry="1.3" transform="rotate(99 124.2 88.2)" fill="#f7f5ee"/>
+      </g>
+      <ellipse cx="104" cy="104" rx="22" ry="6" fill="#fff" opacity="0.18"/>
+      <!-- fried ilish (hilsa) steaks: two-lobed cross-section, silver skin, golden turmeric crust -->
+      <g transform="translate(236 98) rotate(14) scale(0.72)" opacity="0.92">
+        <!-- body: two lobes around the backbone, belly notch on top -->
+        <path d="M0,-20 C6,-30 34,-30 40,-6 C44,14 24,28 6,24 L0,20 L-6,24 C-24,28 -44,14 -40,-6 C-34,-30 -6,-30 0,-20 Z" fill="url(#pi-fry)"/>
+        <!-- crispy turmeric crust & silver skin on the outer edge -->
+        <path d="M0,-20 C6,-30 34,-30 40,-6 C44,14 24,28 6,24 L0,20 L-6,24 C-24,28 -44,14 -40,-6 C-34,-30 -6,-30 0,-20 Z" fill="none" stroke="#6b300c" stroke-width="2.2" stroke-opacity="0.7"/>
+        <path d="M-38,-8 C-34,-26 -8,-30 -2,-21 M2,-21 C8,-30 34,-26 38,-8" fill="none" stroke="#d7dde3" stroke-width="2" stroke-opacity="0.55"/>
+        <!-- flesh flakes radiating from the backbone -->
+        <path d="M0,2 C-10,-6 -22,-10 -32,-8 M0,2 C-12,6 -22,12 -30,10 M0,2 C10,-6 22,-10 32,-8 M0,2 C12,6 22,12 30,10" stroke="#f3cf8e" stroke-width="1.1" stroke-opacity="0.6" fill="none"/>
+        <ellipse cx="0" cy="2" rx="4.5" ry="5.5" fill="#f6ead2" stroke="#6b300c" stroke-width="1"/>
+        <path d="M-4,-12 Q0,-16 4,-12" fill="none" stroke="#3a1606" stroke-width="2"/>
+        <g fill="#5a2a0c" opacity="0.5">
+          <circle cx="-24" cy="-14" r="1.4"/><circle cx="20" cy="-16" r="1.2"/><circle cx="28" cy="6" r="1.5"/><circle cx="-16" cy="14" r="1.3"/><circle cx="-30" cy="4" r="1"/><circle cx="12" cy="16" r="1.1"/>
+        </g>
+        <path d="M-28,-20 C-18,-26 -8,-24 -4,-20 M6,-22 C14,-26 26,-24 32,-18" fill="none" stroke="#fff3d6" stroke-opacity="0.4" stroke-width="1.6"/>
+      </g>
+      <g transform="translate(196 112) rotate(-10)">
+        <!-- body: two lobes around the backbone, belly notch on top -->
+        <path d="M0,-20 C6,-30 34,-30 40,-6 C44,14 24,28 6,24 L0,20 L-6,24 C-24,28 -44,14 -40,-6 C-34,-30 -6,-30 0,-20 Z" fill="url(#pi-fry)"/>
+        <!-- crispy turmeric crust & silver skin on the outer edge -->
+        <path d="M0,-20 C6,-30 34,-30 40,-6 C44,14 24,28 6,24 L0,20 L-6,24 C-24,28 -44,14 -40,-6 C-34,-30 -6,-30 0,-20 Z" fill="none" stroke="#6b300c" stroke-width="2.2" stroke-opacity="0.7"/>
+        <path d="M-38,-8 C-34,-26 -8,-30 -2,-21 M2,-21 C8,-30 34,-26 38,-8" fill="none" stroke="#d7dde3" stroke-width="2" stroke-opacity="0.55"/>
+        <!-- flesh flakes radiating from the backbone -->
+        <path d="M0,2 C-10,-6 -22,-10 -32,-8 M0,2 C-12,6 -22,12 -30,10 M0,2 C10,-6 22,-10 32,-8 M0,2 C12,6 22,12 30,10" stroke="#f3cf8e" stroke-width="1.1" stroke-opacity="0.6" fill="none"/>
+        <ellipse cx="0" cy="2" rx="4.5" ry="5.5" fill="#f6ead2" stroke="#6b300c" stroke-width="1"/>
+        <path d="M-4,-12 Q0,-16 4,-12" fill="none" stroke="#3a1606" stroke-width="2"/>
+        <g fill="#5a2a0c" opacity="0.5">
+          <circle cx="-24" cy="-14" r="1.4"/><circle cx="20" cy="-16" r="1.2"/><circle cx="28" cy="6" r="1.5"/><circle cx="-16" cy="14" r="1.3"/><circle cx="-30" cy="4" r="1"/><circle cx="12" cy="16" r="1.1"/>
+        </g>
+        <path d="M-28,-20 C-18,-26 -8,-24 -4,-20 M6,-22 C14,-26 26,-24 32,-18" fill="none" stroke="#fff3d6" stroke-opacity="0.4" stroke-width="1.6"/>
+      </g>
+      <!-- green chilies -->
+      <g>
+        <path d="M166,146 C190,148 214,142 232,130 C228,146 206,160 168,156 Z" fill="url(#pi-chili)"/>
+        <path d="M232,134 l8,-6" stroke="#4c7a2a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M148,148 C168,156 190,158 208,152 C200,166 170,168 148,158 Z" fill="url(#pi-chili)"/>
+        <path d="M206,156 l9,-2" stroke="#4c7a2a" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M178,150 C196,150 214,146 226,138" fill="none" stroke="#c8f0a8" stroke-opacity="0.5" stroke-width="1"/>
+      </g>
+      <!-- sliced onion rings -->
+      <g transform="translate(76 148)">
+        <ellipse rx="16" ry="7" fill="#e8b4cf" stroke="#9d3d6e" stroke-width="1.6"/>
+        <ellipse rx="11" ry="4.6" fill="none" stroke="#9d3d6e" stroke-width="1.2"/>
+        <ellipse rx="6" ry="2.4" fill="none" stroke="#9d3d6e" stroke-width="1"/>
+      </g>
+      <!-- pinch of salt -->
+      <g fill="#fff" opacity="0.85">
+        <circle cx="246" cy="78" r="1.2"/><circle cx="250" cy="80" r="1"/><circle cx="244" cy="82" r="1.1"/><circle cx="249" cy="76" r="0.9"/><circle cx="252" cy="83" r="1"/>
+      </g>
+    </svg>
+  </div>
+{/if}
+
 <!-- 4. POHELA BOISHAKH (14 Apr): Mangal Shobhajatra Traditional Folk Art Backdrop -->
 {#if currentThemeId === "boishakh"}
-  <div class="fixed bottom-2 left-2 sm:bottom-6 sm:left-10 pointer-events-none z-0 opacity-12 select-none flex items-end gap-4 sm:gap-8">
+  <div class="fixed top-16 right-3 sm:top-24 sm:right-12 pointer-events-none z-0 opacity-20 select-none flex items-end gap-4 sm:gap-8 scale-[0.6] sm:scale-75 origin-top-right">
     <!-- Traditional Shobhajatra Folk Owl (প্যাঁচা) Mask Silhouette & Linework -->
     <svg class="w-20 h-28 sm:w-32 sm:h-44 fill-none stroke-primary-foreground" viewBox="0 0 90 120" stroke-width="2.5">
       <!-- Owl Outline -->
@@ -577,6 +827,15 @@
       radial-gradient(ellipse 34% 110% at 66% 100%, #f4f8ff 40%, transparent 72%),
       radial-gradient(ellipse 24% 75% at 90% 100%, #eef4fc 40%, transparent 72%);
     filter: blur(2px);
+  }
+
+  .alpana-spin {
+    animation: alpanaSpin 240s linear infinite;
+  }
+  @keyframes alpanaSpin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 
   .bp-moon {
