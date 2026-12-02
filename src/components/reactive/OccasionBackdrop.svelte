@@ -2,6 +2,7 @@
   import { onMount, onDestroy } from "svelte";
   import { activeThemeState } from "../../stores/theme.store";
   import { createAmbientEffect, type AmbientEffect } from "../../utils/ambientEffects";
+  import WavingFlag from "./WavingFlag.svelte";
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D | null = null;
@@ -18,37 +19,41 @@
   $: currentThemeId = currentTheme?.id || "";
   $: isSnowy = currentTheme?.effect === "snow";
 
-  // Dynamic wish text for top watermark
-  const getWishText = (id: string): string => {
-    switch (id) {
-      case "christmas":
-        return "MERRY CHRISTMAS";
-      case "victory-day":
-        return "VICTORY DAY";
-      case "independence-day":
-        return "INDEPENDENCE DAY";
-      case "new-year":
-        return "HAPPY NEW YEAR";
-      case "falgun":
-        return "SHUBHO BASANTA";
-      case "boishakh":
-        return "SHUBHO NOBOBORSHO";
-      case "eid":
-        return "EID MUBARAK";
-      case "language-day":
-        return "AMAR EKUSHEY";
-      case "halloween":
-        return "HAPPY HALLOWEEN";
-      case "durga-puja":
-        return "SHUBHO SHARODIYA";
-      case "holi":
-        return "HAPPY HOLI";
-      default:
-        return "";
-    }
+  // Greeting shown in the bottom-right message bubble
+  type Wish = { emoji: string; title: string; sub: string };
+  const WISHES: Record<string, Wish> = {
+    christmas: { emoji: "🎄", title: "Merry Christmas!", sub: "Warm wishes & a cozy holiday season" },
+    "victory-day": { emoji: "🇧🇩", title: "Happy Victory Day!", sub: "16 December · Bijoy Dibosh" },
+    "independence-day": { emoji: "🇧🇩", title: "Happy Independence Day!", sub: "26 March · Shadhinota Dibosh" },
+    "new-year": { emoji: "🎆", title: "Happy New Year!", sub: "Here's to a brilliant year ahead" },
+    falgun: { emoji: "🌼", title: "Shubho Basanta!", sub: "Pohela Falgun · welcome, spring" },
+    boishakh: { emoji: "🎉", title: "Shubho Noboborsho!", sub: "Pohela Boishakh · Bengali New Year" },
+    eid: { emoji: "🌙", title: "Eid Mubarak!", sub: "Wishing you peace, joy & barakah" },
+    "language-day": { emoji: "🕊️", title: "Amar Ekushey", sub: "21 February · International Mother Language Day" },
+    halloween: { emoji: "🎃", title: "Happy Halloween!", sub: "Stay spooky" },
+    "durga-puja": { emoji: "🪔", title: "Shubho Sharodiya!", sub: "Durga Puja greetings" },
+    holi: { emoji: "🎨", title: "Happy Holi!", sub: "Festival of colours" },
   };
 
-  $: wishText = getWishText(currentThemeId);
+  $: wish = WISHES[currentThemeId] || null;
+
+  // Closing the bubble hides it for this occasion for the rest of the session
+  let dismissed: Record<string, boolean> = {};
+  const dismissKey = (id: string) => "wish_dismissed_" + id;
+  $: if (mounted && currentThemeId && !(currentThemeId in dismissed)) {
+    try {
+      dismissed = { ...dismissed, [currentThemeId]: sessionStorage.getItem(dismissKey(currentThemeId)) === "1" };
+    } catch (e) {
+      dismissed = { ...dismissed, [currentThemeId]: false };
+    }
+  }
+  const dismissWish = () => {
+    dismissed = { ...dismissed, [currentThemeId]: true };
+    try {
+      sessionStorage.setItem(dismissKey(currentThemeId), "1");
+    } catch (e) {}
+  };
+  $: showWish = mounted && wish && dismissed[currentThemeId] === false;
 
   const stop = () => {
     if (rafId !== null) cancelAnimationFrame(rafId);
@@ -142,17 +147,39 @@
   });
 </script>
 
-<!-- ======================================================== -->
-<!-- TOP WISH: BOLD, LARGE, LOW OPACITY FONT WATERMARK ACROSS TOP -->
-<!-- ======================================================== -->
-{#if wishText}
-  <div class="fixed top-0 inset-x-0 pointer-events-none select-none z-0 overflow-hidden flex justify-center py-2 sm:py-4">
-    <span
-      class="text-4xl sm:text-6xl md:text-8xl lg:text-9xl font-black tracking-[0.25em] uppercase text-primary-foreground opacity-[0.06] whitespace-nowrap transition-opacity duration-500"
+<!-- Greeting: bold message bubble in the bottom-right corner -->
+{#if showWish && wish}
+  {#key currentThemeId}
+    <div
+      class="wish-bubble fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-30 max-w-[calc(100vw-2rem)] sm:max-w-sm select-none"
+      role="status"
     >
-      {wishText}
-    </span>
-  </div>
+      <div
+        class="relative rounded-2xl rounded-br-md border border-accent/60 bg-secondary/85 backdrop-blur-md px-5 py-4 pr-10 shadow-[0_12px_40px_rgba(0,0,0,0.45)]"
+      >
+        <div class="flex items-center gap-3">
+          <span class="text-3xl sm:text-4xl leading-none" aria-hidden="true">{wish.emoji}</span>
+          <div>
+            <p class="text-2xl sm:text-3xl font-bold leading-tight text-primary-foreground">{wish.title}</p>
+            <p class="mt-0.5 text-sm sm:text-base text-subtle">{wish.sub}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="absolute top-2 right-2 grid h-7 w-7 place-items-center rounded-full text-subtle hover:bg-hover hover:text-primary-foreground transition-colors"
+          aria-label="Dismiss greeting"
+          on:click={dismissWish}
+        >
+          ✕
+        </button>
+        <!-- bubble tail -->
+        <span
+          class="absolute -bottom-2 right-5 h-4 w-4 rotate-45 border-b border-r border-accent/60 bg-secondary/85"
+          aria-hidden="true"
+        ></span>
+      </div>
+    </div>
+  {/key}
 {/if}
 
 <!-- Canvas for the ambient effect (snow, fireworks, petals, embers, bats, gulal…) -->
@@ -173,27 +200,71 @@
   <div class="snow-drift fixed inset-x-0 bottom-0 pointer-events-none z-0" aria-hidden="true"></div>
 {/if}
 
-<!-- 2. BANGLADESH VICTORY DAY (16 Dec) & INDEPENDENCE DAY (26 Mar) -->
-<!-- Realistic Waving Bangladesh Flag Fabric in Background -->
-{#if currentThemeId === "victory-day" || currentThemeId === "independence-day"}
-  <div class="fixed top-12 right-0 sm:top-16 sm:right-8 pointer-events-none z-0 opacity-15 select-none">
-    <div class="flex items-start">
-      <!-- Flagpole with realistic metallic gradient -->
-      <div class="flex flex-col items-center">
-        <div class="w-3.5 h-3.5 rounded-full bg-amber-400/80 shadow-[0_0_10px_rgba(251,191,36,0.5)]"></div>
-        <div class="w-1.5 h-64 sm:h-96 bg-gradient-to-r from-slate-400 via-slate-100 to-slate-500 rounded-sm"></div>
-      </div>
+<!-- CHRISTMAS: full moon, Santa's sleigh flying across it, and the tree with gifts -->
+{#if currentThemeId === "christmas"}
+  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none" aria-hidden="true">
+    <!-- Moon with soft halo and faint maria -->
+    <div class="xmas-moon absolute top-6 right-[8%] h-24 w-24 sm:h-36 sm:w-36 rounded-full"></div>
 
-      <!-- Realistic Waving Flag Fabric -->
-      <div class="bd-flag-fabric-wave relative w-48 h-30 sm:w-80 sm:h-50 rounded-r shadow-2xl overflow-hidden">
-        <!-- Bottle Green Field -->
-        <div class="absolute inset-0 bg-[#006a4e]"></div>
-        <!-- Red Disc (official 45% horizontal alignment) -->
-        <div class="absolute top-1/2 left-[44%] -translate-x-1/2 -translate-y-1/2 w-20 h-20 sm:w-32 sm:h-32 rounded-full bg-[#f42a41] shadow-[0_0_20px_rgba(244,42,65,0.3)]"></div>
-        <!-- Realistic 3D fabric ripple and lighting wave -->
-        <div class="absolute inset-0 bd-cloth-ripple pointer-events-none"></div>
-      </div>
+    <!-- Sleigh + reindeer silhouette, rim-lit by the moon -->
+    <div class="santa-flight absolute top-0 left-0">
+      <svg class="santa-bob w-56 sm:w-80 h-auto" viewBox="100 -58 280 80" fill="#18263d" stroke="#d6e4f5" stroke-opacity="0.55" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round">
+        <!-- harness & reins -->
+        <path d="M196,-2 L352,-4" fill="none" stroke-width="1"/>
+        <path d="M172,-26 Q190,-22 200,-4" fill="none" stroke-width="1"/>
+        <!-- reindeer (4), lead at the front -->
+        {#each [222, 262, 302, 342] as x, i}
+          <g transform="translate({x} {i % 2 ? -2 : 0})">
+            <ellipse cx="0" cy="0" rx="14" ry="6"/>
+            <path d="M8,-3 Q14,-8 17,-14 L22,-12 Q17,-6 12,1 Z"/>
+            <ellipse cx="22" cy="-14" rx="5.5" ry="3" transform="rotate(18 22 -14)"/>
+            <path d="M18,-16 L15,-26 M16.5,-21 L12,-24 M15.5,-24 L17,-30 M20,-17 L21,-27 M20.6,-22 L25,-25" fill="none" stroke="#18263d" stroke-width="1.6"/>
+            <path d="M18,-16 L15,-26 M16.5,-21 L12,-24 M15.5,-24 L17,-30 M20,-17 L21,-27 M20.6,-22 L25,-25" fill="none" stroke-width="0.5"/>
+            <path d="M9,3 L20,7 M7,4 L15,12 M-9,3 L-20,5 M-7,4 L-17,10" fill="none" stroke-width="3.4"/>
+            <path d="M9,3 L20,7 M7,4 L15,12 M-9,3 L-20,5 M-7,4 L-17,10" fill="none" stroke="#18263d" stroke-width="2.6"/>
+            <path d="M-13,-2 L-17,-5" fill="none" stroke="#18263d" stroke-width="2.4"/>
+          </g>
+        {/each}
+        <!-- the lead one's nose -->
+        <circle cx="369" cy="-11" r="1.8" fill="#ff4d4d" stroke="none" class="rudolph-nose"/>
+        <!-- sack -->
+        <path d="M118,-12 Q112,-34 128,-42 Q140,-46 146,-36 Q150,-24 144,-10 Z"/>
+        <!-- Santa -->
+        <circle cx="160" cy="-20" r="9"/>
+        <circle cx="164" cy="-33" r="5"/>
+        <path d="M159,-35 L169,-35 L160,-47 Z"/>
+        <circle cx="157.5" cy="-47" r="2"/>
+        <path d="M166,-22 L176,-27" fill="none" stroke="#18263d" stroke-width="3"/>
+        <!-- sleigh body + curled runner -->
+        <path d="M116,-12 L188,-12 Q196,-12 196,-22 L200,-22 Q202,4 186,6 L120,6 Q112,6 116,-12 Z"/>
+        <path d="M112,14 L194,14 Q208,14 206,2" fill="none" stroke="#18263d" stroke-width="2.6"/>
+        <path d="M112,14 L194,14 Q208,14 206,2" fill="none" stroke-width="0.6"/>
+        <path d="M130,6 L128,14 M178,6 L180,14" fill="none" stroke="#18263d" stroke-width="2"/>
+      </svg>
     </div>
+  </div>
+
+  <!-- Tree with gifts, bottom-left (the greeting bubble lives bottom-right) -->
+  <div class="fixed bottom-0 left-1 sm:left-6 z-0 pointer-events-none select-none flex items-end" aria-hidden="true">
+    <img
+      src="/assets/christmas/tree.png"
+      alt=""
+      class="tree-glow w-28 sm:w-44 md:w-56 opacity-90"
+    />
+    <img
+      src="/assets/christmas/gift.png"
+      alt=""
+      class="w-16 sm:w-24 md:w-32 -ml-6 sm:-ml-10 opacity-90 drop-shadow-[0_6px_14px_rgba(0,0,0,0.35)]"
+    />
+  </div>
+{/if}
+
+<!-- 2. BANGLADESH VICTORY DAY (16 Dec) & INDEPENDENCE DAY (26 Mar) -->
+{#if currentThemeId === "victory-day" || currentThemeId === "independence-day"}
+  <!-- Real proportions (10:6, disc at 45%), cloth physics-ish wave with light & shadow folds -->
+  <div class="fixed top-4 right-3 sm:top-6 sm:right-10 pointer-events-none z-0 select-none opacity-90">
+    <div class="sm:hidden"><WavingFlag width={130} /></div>
+    <div class="hidden sm:block"><WavingFlag width={220} /></div>
   </div>
 
   {#if currentThemeId === "independence-day"}
@@ -387,45 +458,87 @@
     filter: blur(2px);
   }
 
-  /* Bangladesh Flag Waving 3D Effect */
-  .bd-flag-fabric-wave {
-    transform-origin: left center;
-    animation: bdFlagWaveMotion 4s ease-in-out infinite alternate;
+  /* Greeting bubble pops up from the corner */
+  .wish-bubble {
+    animation: wishIn 600ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 400ms both;
+    transform-origin: bottom right;
+  }
+  @keyframes wishIn {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
-  @keyframes bdFlagWaveMotion {
+  .xmas-moon {
+    background:
+      radial-gradient(circle at 34% 38%, rgba(160, 170, 185, 0.35) 0 9%, transparent 10%),
+      radial-gradient(circle at 60% 62%, rgba(160, 170, 185, 0.28) 0 12%, transparent 13%),
+      radial-gradient(circle at 66% 30%, rgba(160, 170, 185, 0.22) 0 6%, transparent 7%),
+      radial-gradient(circle at 40% 40%, #fffdf2, #f1ecd6 60%, #d9d2b8);
+    box-shadow:
+      0 0 40px 10px rgba(255, 248, 220, 0.18),
+      0 0 120px 40px rgba(200, 220, 255, 0.08);
+    opacity: 0.85;
+  }
+
+  /* Sleigh crosses the sky (and the moon) every ~30s */
+  .santa-flight {
+    animation: santaFlight 30s linear infinite;
+    animation-delay: -6s;
+    will-change: transform;
+  }
+  @keyframes santaFlight {
     0% {
-      transform: skewY(0deg) scaleY(1);
+      transform: translate(-40vw, 34vh) rotate(-8deg);
     }
-    50% {
-      transform: skewY(2deg) scaleY(1.02);
+    70% {
+      transform: translate(110vw, -4vh) rotate(-8deg);
     }
     100% {
-      transform: skewY(-2deg) scaleY(0.98);
+      transform: translate(110vw, -4vh) rotate(-8deg);
+    }
+  }
+  .santa-bob {
+    animation: santaBob 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes santaBob {
+    from {
+      transform: translateY(-4px);
+    }
+    to {
+      transform: translateY(4px);
+    }
+  }
+  .rudolph-nose {
+    filter: drop-shadow(0 0 3px #ff4d4d);
+    animation: nose 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes nose {
+    from {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 1;
     }
   }
 
-  /* Realistic cloth shimmer with lighting gradient */
-  .bd-cloth-ripple {
-    background: linear-gradient(
-      105deg,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(0, 0, 0, 0.3) 25%,
-      rgba(255, 255, 255, 0.25) 50%,
-      rgba(0, 0, 0, 0.3) 75%,
-      rgba(255, 255, 255, 0) 100%
-    );
-    background-size: 200% 100%;
-    animation: bdClothLighting 4s ease-in-out infinite;
-    mix-blend-mode: overlay;
+  .tree-glow {
+    filter: drop-shadow(0 0 18px rgba(255, 200, 120, 0.18)) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
   }
 
-  @keyframes bdClothLighting {
-    0% {
-      background-position: -150% 0;
+  @media (prefers-reduced-motion: reduce) {
+    .santa-flight,
+    .santa-bob,
+    .wish-bubble {
+      animation: none;
     }
-    100% {
-      background-position: 150% 0;
+    .santa-flight {
+      transform: translate(55vw, 14vh) rotate(-8deg);
     }
   }
 </style>
