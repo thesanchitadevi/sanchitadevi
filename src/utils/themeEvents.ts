@@ -1,11 +1,13 @@
+import { occasionEngine } from "./occasionEngine";
+
 export interface ThemeConfig {
   id: string;
   name: string;
-  category: "occasion" | "classic";
+  category: "occasion" | "season" | "classic";
   dateDisplay?: string;
   badge?: string;
   badgeIcon?: string;
-  effect?: "snow" | "confetti" | "bats" | "petals" | "gulal" | "stars" | "sparkles" | "bangla-letters" | "none";
+  effect?: "snow" | "confetti" | "bats" | "petals" | "gulal" | "stars" | "sparkles" | "bangla-letters" | "fireworks" | "none";
   bg: string;
   accent: string;
   faviconSvg?: string;
@@ -199,6 +201,20 @@ const FAVICONS = {
     <circle cx="52" cy="14" r="1.2" fill="#fef08a"/>
   </svg>`,
 
+  winter: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <rect width="64" height="64" rx="16" fill="#0b1320"/>
+    <g stroke="#cfe3f5" stroke-width="3" stroke-linecap="round">
+      <line x1="32" y1="12" x2="32" y2="52"/>
+      <line x1="14.7" y1="22" x2="49.3" y2="42"/>
+      <line x1="14.7" y1="42" x2="49.3" y2="22"/>
+    </g>
+    <g stroke="#9cc3e6" stroke-width="2.2" stroke-linecap="round" fill="none">
+      <path d="M26 15 L32 20 L38 15"/><path d="M26 49 L32 44 L38 49"/>
+      <path d="M15 29 L22 26 L20 18"/><path d="M49 35 L42 38 L44 46"/>
+      <path d="M15 35 L22 38 L20 46"/><path d="M49 29 L42 26 L44 18"/>
+    </g>
+  </svg>`,
+
   default: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
     <rect width="64" height="64" rx="16" fill="#0d1b2a"/>
     <path d="M16 24 C20 16, 28 14, 34 20 C40 14, 48 16, 52 24 C56 34, 46 44, 34 52 C22 44, 12 34, 16 24 Z" fill="none" stroke="#778da9" stroke-width="3"/>
@@ -240,7 +256,7 @@ export const OCCASIONS: ThemeConfig[] = [
     dateDisplay: "Dec 31 - Jan 2",
     badge: "🎆 Happy New Year!",
     badgeIcon: "🎆",
-    effect: "confetti",
+    effect: "fireworks",
     bg: "#09090f",
     accent: "#eab308",
     faviconSvg: FAVICONS.newYear,
@@ -315,7 +331,7 @@ export const OCCASIONS: ThemeConfig[] = [
     id: "eid",
     name: "Eid & Chand Raat",
     category: "occasion",
-    dateDisplay: "Lunar (Fitr / Adha)",
+    dateDisplay: "Hijri: 29 Ramadan – 3 Shawwal, 9 – 13 Dhul-Hijjah",
     badge: "🌙 Eid Mubarak!",
     badgeIcon: "🌙",
     effect: "stars",
@@ -328,7 +344,7 @@ export const OCCASIONS: ThemeConfig[] = [
     id: "holi",
     name: "Holi (Festival of Colors)",
     category: "occasion",
-    dateDisplay: "March (Phalguna Purnima)",
+    dateDisplay: "Phalguna full moon ±1 day (computed)",
     badge: "🎨 Happy Holi • Festival of Colors",
     badgeIcon: "🎨",
     effect: "gulal",
@@ -341,7 +357,7 @@ export const OCCASIONS: ThemeConfig[] = [
     id: "durga-puja",
     name: "Durga Puja (Sharodotsav)",
     category: "occasion",
-    dateDisplay: "Autumn (Sep - Oct)",
+    dateDisplay: "Mahalaya new moon +6 → +11 days (computed)",
     badge: "🪔 Shubho Sharodiya • Durga Puja",
     badgeIcon: "🪔",
     effect: "sparkles",
@@ -349,6 +365,20 @@ export const OCCASIONS: ThemeConfig[] = [
     accent: "#f59e0b",
     faviconSvg: FAVICONS.durgaPuja,
     description: "Autumn celebration with divine crimson, golden diya radiance and autumnal Kashful.",
+  },
+];
+
+export const SEASON_THEMES: ThemeConfig[] = [
+  {
+    id: "winter",
+    name: "Winter Night",
+    category: "season",
+    dateDisplay: "Dec 1 – Feb 12 (when no occasion)",
+    effect: "snow",
+    bg: "#0b1320",
+    accent: "#9cc3e6",
+    faviconSvg: FAVICONS.winter,
+    description: "Dark frosty night sky with soft, depth-layered snowfall.",
   },
 ];
 
@@ -405,158 +435,25 @@ export const CLASSIC_THEMES: ThemeConfig[] = [
   },
 ];
 
-export const ALL_THEMES: ThemeConfig[] = [...OCCASIONS, ...CLASSIC_THEMES];
+export const ALL_THEMES: ThemeConfig[] = [...OCCASIONS, ...SEASON_THEMES, ...CLASSIC_THEMES];
 
 export const getThemeById = (id: string): ThemeConfig => {
   return ALL_THEMES.find((t) => t.id === id) || CLASSIC_THEMES[0];
 };
 
 /**
- * Calendar Matching Logic (Including Eves & Multi-year Lunar tables)
- */
-interface DateRange {
-  startMonth: number; // 1-12
-  startDay: number;
-  endMonth: number;
-  endDay: number;
-}
-
-// Lunar event tables spanning 2024 to 2030 (Month is 1-12)
-const LUNAR_EVENTS: Record<string, Record<number, DateRange[]>> = {
-  // Holi (Phalguna Purnima + Eve)
-  holi: {
-    2024: [{ startMonth: 3, startDay: 24, endMonth: 3, endDay: 25 }],
-    2025: [{ startMonth: 3, startDay: 13, endMonth: 3, endDay: 14 }],
-    2026: [{ startMonth: 3, startDay: 2, endMonth: 3, endDay: 4 }],
-    2027: [{ startMonth: 3, startDay: 21, endMonth: 3, endDay: 23 }],
-    2028: [{ startMonth: 3, startDay: 9, endMonth: 3, endDay: 11 }],
-    2029: [{ startMonth: 3, startDay: 28, endMonth: 3, endDay: 30 }],
-    2030: [{ startMonth: 3, startDay: 17, endMonth: 3, endDay: 19 }],
-  },
-  // Durga Puja (Sasthi through Dashami + Eve)
-  "durga-puja": {
-    2024: [{ startMonth: 10, startDay: 7, endMonth: 10, endDay: 13 }],
-    2025: [{ startMonth: 9, startDay: 27, endMonth: 10, endDay: 2 }],
-    2026: [{ startMonth: 10, startDay: 15, endMonth: 10, endDay: 21 }],
-    2027: [{ startMonth: 10, startDay: 4, endMonth: 10, endDay: 10 }],
-    2028: [{ startMonth: 9, startDay: 23, endMonth: 9, endDay: 29 }],
-    2029: [{ startMonth: 10, startDay: 12, endMonth: 10, endDay: 18 }],
-    2030: [{ startMonth: 10, startDay: 1, endMonth: 10, endDay: 7 }],
-  },
-  // Eid (Fitr and Adha, including Chand Raat / Eve)
-  eid: {
-    2024: [
-      { startMonth: 4, startDay: 9, endMonth: 4, endDay: 12 }, // Eid-ul-Fitr
-      { startMonth: 6, startDay: 15, endMonth: 6, endDay: 18 }, // Eid-ul-Adha
-    ],
-    2025: [
-      { startMonth: 3, startDay: 29, endMonth: 4, endDay: 2 },
-      { startMonth: 6, startDay: 5, endMonth: 6, endDay: 8 },
-    ],
-    2026: [
-      { startMonth: 3, startDay: 18, endMonth: 3, endDay: 22 },
-      { startMonth: 5, startDay: 25, endMonth: 5, endDay: 29 },
-    ],
-    2027: [
-      { startMonth: 3, startDay: 8, endMonth: 3, endDay: 12 },
-      { startMonth: 5, startDay: 15, endMonth: 5, endDay: 19 },
-    ],
-    2028: [
-      { startMonth: 2, startDay: 25, endMonth: 2, endDay: 29 },
-      { startMonth: 5, startDay: 3, endMonth: 5, endDay: 7 },
-    ],
-    2029: [
-      { startMonth: 2, startDay: 13, endMonth: 2, endDay: 17 },
-      { startMonth: 4, startDay: 22, endMonth: 4, endDay: 26 },
-    ],
-    2030: [
-      { startMonth: 2, startDay: 2, endMonth: 2, endDay: 6 },
-      { startMonth: 4, startDay: 11, endMonth: 4, endDay: 15 },
-    ],
-  },
-};
-
-function isDateInRange(
-  year: number,
-  month: number,
-  day: number,
-  range: DateRange
-): boolean {
-  const current = new Date(year, month - 1, day).getTime();
-  const start = new Date(year, range.startMonth - 1, range.startDay).getTime();
-  const end = new Date(year, range.endMonth - 1, range.endDay, 23, 59, 59).getTime();
-  return current >= start && current <= end;
-}
-
-/**
- * Detects if the given date matches any calendar occasion / eve.
- * Returns the matching ThemeConfig, or null if it's a regular day.
+ * Detects the occasion for a date, computed live (moon phases, Hijri calendar,
+ * fixed-date rules) — see occasionEngine.ts. Returns null on a regular day.
  */
 export function detectCurrentOccasion(date: Date = new Date()): ThemeConfig | null {
-  const year = date.getFullYear();
-  const month = date.getMonth() + 1; // 1-12
-  const day = date.getDate();
+  const id = occasionEngine.detect(date);
+  return id ? getThemeById(id) : null;
+}
 
-  // 1. Victory Day (BD): Dec 15 (eve) to Dec 16
-  if (month === 12 && (day === 15 || day === 16)) {
-    return getThemeById("victory-day");
-  }
-
-  // 2. Christmas: Dec 24 (Christmas Eve) to Dec 26
-  if (month === 12 && day >= 24 && day <= 26) {
-    return getThemeById("christmas");
-  }
-
-  // 3. New Year's Eve & New Year: Dec 31 to Jan 2
-  if ((month === 12 && day === 31) || (month === 1 && day <= 2)) {
-    return getThemeById("new-year");
-  }
-
-  // 4. Halloween: Oct 30 (eve) to Oct 31
-  if (month === 10 && (day === 30 || day === 31)) {
-    return getThemeById("halloween");
-  }
-
-  // 5. International Mother Language Day: Feb 20 (eve) to Feb 21
-  if (month === 2 && (day === 20 || day === 21)) {
-    return getThemeById("language-day");
-  }
-
-  // 6. Pohela Falgun (Spring) & Valentine: Feb 13 to Feb 15
-  if (month === 2 && day >= 13 && day <= 15) {
-    return getThemeById("falgun");
-  }
-
-  // 7. Independence Day (BD): Mar 25 (eve) to Mar 26
-  if (month === 3 && (day === 25 || day === 26)) {
-    return getThemeById("independence-day");
-  }
-
-  // 8. Pohela Boishakh (Bengali New Year): Apr 13 (Chaitra Sankranti) to Apr 15
-  if (month === 4 && day >= 13 && day <= 15) {
-    return getThemeById("boishakh");
-  }
-
-  // Check lunar events with multi-year lookup
-  // 9. Holi
-  const holiRanges = LUNAR_EVENTS.holi[year];
-  if (holiRanges && holiRanges.some((r) => isDateInRange(year, month, day, r))) {
-    return getThemeById("holi");
-  }
-
-  // 10. Durga Puja
-  const pujaRanges = LUNAR_EVENTS["durga-puja"][year];
-  if (pujaRanges && pujaRanges.some((r) => isDateInRange(year, month, day, r))) {
-    return getThemeById("durga-puja");
-  }
-
-  // 11. Eid
-  const eidRanges = LUNAR_EVENTS.eid[year];
-  if (eidRanges && eidRanges.some((r) => isDateInRange(year, month, day, r))) {
-    return getThemeById("eid");
-  }
-
-  return null;
+/** Ambient seasonal theme (e.g. winter) for days with no occasion. */
+export function detectSeasonTheme(date: Date = new Date()): ThemeConfig | null {
+  const id = occasionEngine.season(date);
+  return id ? getThemeById(id) : null;
 }
 
 /**

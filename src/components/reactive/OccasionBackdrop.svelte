@@ -1,29 +1,22 @@
 <script lang="ts">
   import { onMount, onDestroy } from "svelte";
   import { activeThemeState } from "../../stores/theme.store";
+  import { createAmbientEffect, type AmbientEffect } from "../../utils/ambientEffects";
 
   let canvas: HTMLCanvasElement;
   let ctx: CanvasRenderingContext2D | null = null;
-  let animationFrameId: number | null = null;
-  let snowParticles: any[] = [];
-  let petalParticles: any[] = [];
+  let effect: AmbientEffect | null = null;
+  let rafId: number | null = null;
   let width = 0;
   let height = 0;
+  let lastTs = 0;
+  let elapsed = 0;
+  let reducedMotion = false;
+  let mounted = false;
 
-  $: currentThemeId = $activeThemeState?.theme?.id || "";
-
-  // Snowflake image field: varied sizes, speeds, positions and opacity
-  const snowflakes = Array.from({ length: 22 }, (_, i) => {
-    const size = [14, 20, 28, 38, 52, 70][i % 6];
-    return {
-      left: Math.round(((i * 37) % 100) + (i % 3) * 2),
-      size,
-      opacity: +(0.35 + (size / 70) * 0.35).toFixed(2),
-      duration: 14 + ((i * 7) % 16),
-      delay: (i * 5) % 24,
-      drift: ((i % 2 === 0 ? 1 : -1) * (20 + ((i * 11) % 60))),
-    };
-  });
+  $: currentTheme = $activeThemeState?.theme;
+  $: currentThemeId = currentTheme?.id || "";
+  $: isSnowy = currentTheme?.effect === "snow";
 
   // Dynamic wish text for top watermark
   const getWishText = (id: string): string => {
@@ -39,7 +32,7 @@
       case "falgun":
         return "SHUBHO BASANTA";
       case "boishakh":
-        return "SHUBHO NOBODORSHO";
+        return "SHUBHO NOBOBORSHO";
       case "eid":
         return "EID MUBARAK";
       case "language-day":
@@ -57,134 +50,94 @@
 
   $: wishText = getWishText(currentThemeId);
 
-  // Initialize realistic slow snowflakes
-  const initSnow = () => {
-    snowParticles = [];
-    if (!width || !height) return;
-    const count = 55;
-    for (let i = 0; i < count; i++) {
-      snowParticles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        radius: Math.random() * 1.8 + 0.8,
-        speedY: Math.random() * 0.45 + 0.25, // Very slow, graceful movement
-        speedX: Math.random() * 0.2 - 0.1,
-        wobble: Math.random() * Math.PI * 2,
-        wobbleSpeed: Math.random() * 0.01 + 0.005,
-        opacity: Math.random() * 0.35 + 0.15, // Low opacity realistic snow
-      });
-    }
+  const stop = () => {
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    rafId = null;
   };
 
-  // Initialize realistic yellow petals for Pohela Falgun
-  const initPetals = () => {
-    petalParticles = [];
-    if (!width || !height) return;
-    const count = 24;
-    for (let i = 0; i < count; i++) {
-      petalParticles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        size: Math.random() * 6 + 5,
-        color: Math.random() > 0.4 ? "#facc15" : "#f59e0b",
-        speedY: Math.random() * 0.5 + 0.3,
-        speedX: Math.random() * 0.6 - 0.2,
-        rotation: Math.random() * 360,
-        rotationSpeed: (Math.random() - 0.5) * 1.5,
-        wobble: Math.random() * Math.PI * 2,
-        opacity: Math.random() * 0.35 + 0.15, // Subtle low opacity
-      });
+  const loop = (ts: number) => {
+    // Clamp dt so a backgrounded tab doesn't make everything jump on return
+    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+    lastTs = ts;
+    elapsed += dt;
+    if (ctx && effect) {
+      ctx.clearRect(0, 0, width, height);
+      effect.frame(ctx, dt, elapsed);
     }
+    rafId = requestAnimationFrame(loop);
   };
 
-  const drawLoop = () => {
-    if (!ctx || !width || !height) return;
+  const start = () => {
+    stop();
+    if (!ctx) return;
     ctx.clearRect(0, 0, width, height);
-
-    // Realistic slow snow (Christmas uses snowflake images instead, white dots vanish on snow-white theme)
-    if (currentThemeId === "new-year") {
-      for (let i = 0; i < snowParticles.length; i++) {
-        const p = snowParticles[i];
-        p.wobble += p.wobbleSpeed;
-        p.x += p.speedX + Math.sin(p.wobble) * 0.3;
-        p.y += p.speedY;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${p.opacity})`;
-        ctx.fill();
-
-        if (p.y > height + 10) {
-          p.y = -10;
-          p.x = Math.random() * width;
-        }
-        if (p.x < -10) p.x = width + 10;
-        if (p.x > width + 10) p.x = -10;
-      }
+    if (!effect) return;
+    effect.resize(width, height);
+    if (reducedMotion) {
+      // One still frame: the vibe without the motion
+      for (let i = 0; i < 30; i++) effect.frame(ctx, 0, i * 0.1);
+      ctx.clearRect(0, 0, width, height);
+      effect.frame(ctx, 0, 3);
+      return;
     }
-
-    // Realistic yellow petals for Falgun
-    else if (currentThemeId === "falgun") {
-      for (let i = 0; i < petalParticles.length; i++) {
-        const p = petalParticles[i];
-        p.wobble += 0.012;
-        p.x += p.speedX + Math.sin(p.wobble) * 0.6;
-        p.y += p.speedY;
-        p.rotation += p.rotationSpeed;
-
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate((p.rotation * Math.PI) / 180);
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = p.opacity;
-
-        ctx.beginPath();
-        ctx.moveTo(0, -p.size);
-        ctx.bezierCurveTo(p.size * 0.5, -p.size * 0.3, p.size * 0.5, p.size * 0.3, 0, p.size);
-        ctx.bezierCurveTo(-p.size * 0.5, p.size * 0.3, -p.size * 0.5, -p.size * 0.3, 0, -p.size);
-        ctx.fill();
-        ctx.restore();
-
-        if (p.y > height + 15) {
-          p.y = -15;
-          p.x = Math.random() * width;
-        }
-      }
-    }
-
-    animationFrameId = requestAnimationFrame(drawLoop);
+    lastTs = 0;
+    rafId = requestAnimationFrame(loop);
   };
 
-  const handleResize = () => {
+  const setupCanvas = () => {
     if (!canvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     width = window.innerWidth;
     height = window.innerHeight;
-    canvas.width = width;
-    canvas.height = height;
-    initSnow();
-    initPetals();
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx = canvas.getContext("2d");
+    ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
   };
 
-  $: if (currentThemeId && canvas) {
-    if (currentThemeId === "christmas" || currentThemeId === "new-year") {
-      initSnow();
-    } else if (currentThemeId === "falgun") {
-      initPetals();
-    }
+  // Swap effect whenever the resolved theme changes (date rollover, ?theme=, etc.)
+  $: if (mounted) {
+    effect = createAmbientEffect(currentTheme?.effect, { themeId: currentThemeId });
+    start();
   }
 
+  let resizeTimer: ReturnType<typeof setTimeout>;
+  const handleResize = () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      setupCanvas();
+      start();
+    }, 150);
+  };
+
+  const handleVisibility = () => {
+    if (document.hidden) stop();
+    else if (effect && !reducedMotion && rafId === null) {
+      lastTs = 0;
+      rafId = requestAnimationFrame(loop);
+    }
+  };
+
   onMount(() => {
-    if (!canvas) return;
-    ctx = canvas.getContext("2d");
-    handleResize();
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotion = mq.matches;
+    const onMq = () => {
+      reducedMotion = mq.matches;
+      start();
+    };
+    mq.addEventListener?.("change", onMq);
+    setupCanvas();
     window.addEventListener("resize", handleResize);
-    animationFrameId = requestAnimationFrame(drawLoop);
+    document.addEventListener("visibilitychange", handleVisibility);
+    mounted = true;
+    return () => mq.removeEventListener?.("change", onMq);
   });
 
   onDestroy(() => {
-    if (animationFrameId) cancelAnimationFrame(animationFrameId);
+    stop();
     if (typeof window !== "undefined") {
       window.removeEventListener("resize", handleResize);
+      document.removeEventListener("visibilitychange", handleVisibility);
     }
   });
 </script>
@@ -202,7 +155,7 @@
   </div>
 {/if}
 
-<!-- Canvas for slow, realistic gentle falling snow and flower petals -->
+<!-- Canvas for the ambient effect (snow, fireworks, petals, embers, bats, gulal…) -->
 <canvas
   bind:this={canvas}
   class="fixed inset-0 pointer-events-none z-0"
@@ -213,60 +166,11 @@
 <!-- REALISTIC LOW-OPACITY BACKGROUND SCENERY (NON-CARTOON) -->
 <!-- ======================================================== -->
 
-<!-- 1. CHRISTMAS: Cute Festive Center Background PNG & Animated Flying Santa GIF -->
-{#if currentThemeId === "christmas"}
-  <!-- Flying Animated Santa Claus GIF across the upper sky -->
-  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
-    <div class="santa-moving-flight flex items-center">
-      <img
-        src="/assets/christmas/santa-moving.gif"
-        alt="Animated Santa Claus in Flying Sleigh"
-        class="h-16 sm:h-24 md:h-28 w-auto object-contain drop-shadow-[0_4px_16px_rgba(0,0,0,0.5)] opacity-90 -scale-x-100"
-      />
-    </div>
-  </div>
-
-  <!-- Cute festive backdrop in the middle of the page -->
-  <div class="fixed inset-0 pointer-events-none z-0 flex items-center justify-center select-none overflow-hidden p-6 sm:p-10">
-    <img
-      src="/assets/christmas/christmas-backdrop.png"
-      alt="Festive Christmas Tree and Friends"
-      class="max-w-[320px] sm:max-w-[460px] md:max-w-[560px] w-full max-h-[65vh] object-contain opacity-30 pointer-events-none"
-    />
-  </div>
-
-  <!-- Falling ice snowflakes in different sizes -->
-  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none" aria-hidden="true">
-    {#each snowflakes as f}
-      <img
-        src="/assets/christmas/snowflake.png"
-        alt=""
-        class="snowflake-fall absolute top-0"
-        style="left:{f.left}%; width:{f.size}px; opacity:{f.opacity}; animation-duration:{f.duration}s; animation-delay:-{f.delay}s; --drift:{f.drift}px;"
-      />
-    {/each}
-  </div>
-
-  <!-- Bottom-left corner: Snowman -->
-  <img
-    src="/assets/christmas/snowman.png"
-    alt="Snowman"
-    class="fixed bottom-0 left-1 sm:left-6 z-0 pointer-events-none select-none w-24 sm:w-40 md:w-52 opacity-90 drop-shadow-[0_6px_14px_rgba(30,60,100,0.25)]"
-  />
-
-  <!-- Bottom-right corner: Christmas tree with gifts -->
-  <div class="fixed bottom-0 right-1 sm:right-6 z-0 pointer-events-none select-none flex items-end">
-    <img
-      src="/assets/christmas/gift.png"
-      alt="Gift boxes"
-      class="w-16 sm:w-28 md:w-36 -mr-3 sm:-mr-6 relative z-10 opacity-95 drop-shadow-[0_6px_14px_rgba(30,60,100,0.25)]"
-    />
-    <img
-      src="/assets/christmas/tree.png"
-      alt="Christmas tree"
-      class="w-24 sm:w-40 md:w-56 opacity-95 drop-shadow-[0_6px_14px_rgba(30,60,100,0.25)]"
-    />
-  </div>
+<!-- 1. SNOW THEMES (Christmas + Winter): frosted edges and a soft settled-snow drift.
+     The falling snow itself (and Christmas' distant bokeh lights) lives on the canvas. -->
+{#if isSnowy}
+  <div class="frost-vignette fixed inset-0 pointer-events-none z-0" aria-hidden="true"></div>
+  <div class="snow-drift fixed inset-x-0 bottom-0 pointer-events-none z-0" aria-hidden="true"></div>
 {/if}
 
 <!-- 2. BANGLADESH VICTORY DAY (16 Dec) & INDEPENDENCE DAY (26 Mar) -->
@@ -464,43 +368,23 @@
 {/if}
 
 <style>
-  .snowflake-fall {
-    transform: translate3d(0, -120px, 0) rotate(0deg);
-    animation-name: snowflakeFall;
-    animation-timing-function: linear;
-    animation-iteration-count: infinite;
-    will-change: transform;
+  /* Cold breath on the glass: faint icy haze creeping in from the edges */
+  .frost-vignette {
+    background:
+      radial-gradient(ellipse 120% 80% at 50% 50%, transparent 62%, rgba(200, 225, 255, 0.05) 85%, rgba(220, 235, 255, 0.09) 100%);
   }
 
-  @keyframes snowflakeFall {
-    0% {
-      transform: translate3d(0, -120px, 0) rotate(0deg);
-    }
-    50% {
-      transform: translate3d(var(--drift), 55vh, 0) rotate(180deg);
-    }
-    100% {
-      transform: translate3d(0, 110vh, 0) rotate(360deg);
-    }
-  }
-
-  /* Animated Santa Flying Across the Sky */
-  .santa-moving-flight {
-    position: absolute;
-    top: 0;
-    left: 0;
-    animation: santaFlightPath 20s linear infinite;
-    will-change: transform;
-  }
-
-  /* Diagonal flight: bottom-left to top-right, nose tilted upward */
-  @keyframes santaFlightPath {
-    0% {
-      transform: translate(-30vw, 85vh) rotate(-20deg);
-    }
-    100% {
-      transform: translate(105vw, -10vh) rotate(-20deg);
-    }
+  /* Settled snow along the bottom — layered soft mounds, not a flat bar */
+  .snow-drift {
+    height: 9vh;
+    min-height: 48px;
+    opacity: 0.1;
+    background:
+      radial-gradient(ellipse 30% 100% at 12% 100%, #f4f8ff 40%, transparent 72%),
+      radial-gradient(ellipse 26% 80% at 38% 100%, #eef4fc 40%, transparent 72%),
+      radial-gradient(ellipse 34% 110% at 66% 100%, #f4f8ff 40%, transparent 72%),
+      radial-gradient(ellipse 24% 75% at 90% 100%, #eef4fc 40%, transparent 72%);
+    filter: blur(2px);
   }
 
   /* Bangladesh Flag Waving 3D Effect */

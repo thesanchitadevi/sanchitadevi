@@ -197,6 +197,17 @@
   --color-hover: rgba(245, 158, 11, 0.15);
 }
 
+/* Season: Winter night (Dec → early Feb, when no occasion is on) */
+[data-theme="winter"] {
+  --color-primary: #0b1320;
+  --color-primary-foreground: #e4edf6;
+  --color-secondary: #132034;
+  --color-accent: #9cc3e6;
+  --color-edge: #2a3d57;
+  --color-subtle: #8fa9c4;
+  --color-hover: rgba(156, 195, 230, 0.1);
+}
+
 @theme {
   --color-primary: var(--color-primary);
   --color-primary-foreground: var(--color-primary-foreground);
