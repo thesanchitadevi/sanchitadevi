@@ -1,8 +1,8 @@
 {
-  "name": "backroom",
+  "name": "sanchitadevi-portfolio",
   "author": {
-    "name": "Kadir Lofca",
-    "url": "https://kadirlofca.com"
+    "name": "Sanchita Devi",
+    "url": "https://thesanchitadevi.vercel.app"
   },
   "type": "module",
   "version": "0.0.1",
